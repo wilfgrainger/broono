@@ -1,4 +1,5 @@
 import { Beef, Droplets, Minus, Plus, Syringe, TrendingDown, TrendingUp } from 'lucide-react'
+import { GlassCard } from '@/components/liquid-glass/glass-card'
 import LevelChart from '../components/LevelChart'
 import { useStore } from '../store'
 import type { Tab } from '../tabs'
@@ -128,7 +129,7 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
         </div>
       </section>
 
-      <section className="card" aria-labelledby="weight-card-title">
+      <GlassCard className="glass-panel rounded-[32px]" role="region" aria-labelledby="weight-card-title">
         <h2 id="weight-card-title" style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 4 }}>Current Weight</h2>
         <p className="weight-display">{currentWeight !== null ? formatWeight(currentWeight, profile.weightUnit) : '--'}</p>
         <p className={hasLost ? 'badge-teal' : 'badge-teal badge-neutral'}>
@@ -146,9 +147,9 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
             <progress className="progress-bar" style={{ '--progress-fill': 'var(--teal)' } as React.CSSProperties} max={goal.total} value={goal.done} aria-labelledby="goal-label" />
           </div>
         ) : null}
-      </section>
+      </GlassCard>
 
-      <section className="card" aria-labelledby="targets-title">
+      <GlassCard className="glass-panel rounded-[32px]" role="region" aria-labelledby="targets-title">
         <h2 id="targets-title" style={{ fontSize: 17, fontWeight: 800, marginBottom: 24 }}>Daily Targets</h2>
 
         <div style={{ marginBottom: 24 }}>
@@ -224,7 +225,7 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
             <p style={{ fontSize: 12, color: 'var(--success)', marginTop: 8, fontWeight: 700 }}>✓ Goal reached</p>
           ) : null}
         </div>
-      </section>
+      </GlassCard>
 
       <button type="button" onClick={() => onNavigate('checkin')} id="quick-log-btn" className="quick-log-btn">
         <span style={{ textAlign: 'left' }}>

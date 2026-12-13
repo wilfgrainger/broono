@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { BookOpen, Compass, Home, Plus, TrendingDown, User } from 'lucide-react'
 import { flushSync } from 'react-dom'
+import { GlassButton } from '@/components/liquid-glass/glass-button'
+import { GlassCard } from '@/components/liquid-glass/glass-card'
 import { useStore } from './store'
 import Dashboard from './pages/Dashboard'
 import CheckIn from './pages/CheckIn'
@@ -164,15 +166,14 @@ function AppShell() {
             broono<span className="logo-dot" aria-hidden="true">.</span>
           </span>
         </div>
-        <button
-          type="button"
-          className="header-profile-btn"
+        <GlassButton
+          size="lg"
+          className="header-profile-glass w-12 !px-0"
           onClick={() => chooseTab('profile')}
           aria-label="Open settings"
           aria-current={activeTab === 'profile' ? 'page' : undefined}
-        >
-          <User size={19} color="currentColor" strokeWidth={1.5} aria-hidden="true" />
-        </button>
+          icon={<User color="currentColor" strokeWidth={1.75} aria-hidden="true" />}
+        />
       </header>
 
       {saveFailed ? (
@@ -186,11 +187,14 @@ function AppShell() {
       </main>
 
       <nav className="bottom-nav" aria-label="Primary navigation">
-        <NavBtn icon={Home} label="Home" tab="dashboard" active={activeTab} onNav={chooseTab} />
-        <NavBtn icon={Plus} label="Log" tab="checkin" active={activeTab} onNav={chooseTab} />
-        <NavBtn icon={TrendingDown} label="Progress" tab="progress" active={activeTab} onNav={chooseTab} />
-        <NavBtn icon={Compass} label="Guide" tab="guide" active={activeTab} onNav={chooseTab} />
-        <NavBtn icon={BookOpen} label="Journal" tab="journal" active={activeTab} onNav={chooseTab} />
+        {/* A floating capsule of frosted glass over the page as it scrolls by. */}
+        <GlassCard className="nav-glass rounded-full" blur={8} tint={0.9}>
+          <NavBtn icon={Home} label="Home" tab="dashboard" active={activeTab} onNav={chooseTab} />
+          <NavBtn icon={Plus} label="Log" tab="checkin" active={activeTab} onNav={chooseTab} />
+          <NavBtn icon={TrendingDown} label="Progress" tab="progress" active={activeTab} onNav={chooseTab} />
+          <NavBtn icon={Compass} label="Guide" tab="guide" active={activeTab} onNav={chooseTab} />
+          <NavBtn icon={BookOpen} label="Journal" tab="journal" active={activeTab} onNav={chooseTab} />
+        </GlassCard>
       </nav>
     </div>
   )
@@ -218,7 +222,7 @@ function NavBtn({ icon: Icon, label, tab, active, onNav }: NavBtnProps) {
         <Icon
           size={22}
           strokeWidth={isActive ? 2 : 1.5}
-          color={isActive ? 'var(--text-primary)' : 'var(--text-muted)'}
+          color={isActive ? 'var(--brand-text)' : 'var(--text-secondary)'}
           aria-hidden="true"
         />
       </span>

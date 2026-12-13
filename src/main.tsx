@@ -2,11 +2,14 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.tsx'
 import { syncColorSchemeAcrossTabs } from './utils/theme'
+import { mirrorDarkClass } from './darkClass'
+import './tailwind.css'
 import '@fontsource-variable/inter/wght.css'
 import '@fontsource/dm-serif-display/400.css'
 import '@fontsource/dm-serif-display/400-italic.css'
 import './index.css'
 import './polish.css'
+import './glass.css'
 
 const RESTORE_SESSION_KEY = 'broono:local-runtime-reset:v1'
 
@@ -32,6 +35,7 @@ async function removeLegacyGameRuntime(): Promise<boolean> {
 
 function renderApplication() {
   syncColorSchemeAcrossTabs()
+  mirrorDarkClass()
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
       <App />

@@ -39,3 +39,6 @@ android/.gradle
 android/build
 *.keystore
 *.jks
+
+# Generated screenshots and other local output
+artifacts/

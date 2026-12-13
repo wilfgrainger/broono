@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto'
+import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 
 // Broono is a conventional static application. It has no Worker, server function,
 // runtime API, service-worker application cache, authentication, or billing layer.
@@ -41,7 +43,11 @@ function devServerCsp(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), strictProductionCsp(), devServerCsp()],
+  plugins: [react(), tailwindcss(), strictProductionCsp(), devServerCsp()],
+  // `@/` points at src/, as the Liquid Glass UI components expect.
+  resolve: {
+    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+  },
   build: {
     outDir: 'dist',
     emptyOutDir: true,

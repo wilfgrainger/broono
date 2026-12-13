@@ -1,4 +1,5 @@
 import { useImperativeHandle, useRef, type Ref } from 'react'
+import { GlassButton } from '@/components/liquid-glass/glass-button'
 
 export interface ConfirmDialogHandle {
     open: () => void
@@ -42,7 +43,9 @@ export default function ConfirmDialog({ ref, title, description, confirmLabel, c
             <p>{description}</p>
             <form method="dialog">
                 <button value="cancel" autoFocus>{cancelLabel}</button>
-                <button value="confirm">{confirmLabel}</button>
+                <GlassButton type="submit" value="confirm" size="lg" material="tinted" className="bg-[#be123c] text-white">
+                    {confirmLabel}
+                </GlassButton>
             </form>
         </dialog>
     )

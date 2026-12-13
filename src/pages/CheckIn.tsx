@@ -9,6 +9,7 @@ import { formatShortDate, toLocalISODate } from '../utils/date'
 import { getDoseStatus } from '../utils/medication'
 import { suggestNextSite } from '../utils/stats'
 import { getWeightUnitName, validateWeight } from '../utils/weight'
+import { GlassButton } from '@/components/liquid-glass/glass-button'
 
 interface CheckInProps {
     onDone: () => void
@@ -205,9 +206,16 @@ export default function CheckIn({ onDone, editLog }: CheckInProps) {
                 />
             </div>
 
-            <button type="submit" id="save-log-btn" className="btn-primary">
-                {editLog ? 'Save changes' : 'Save Log'} <ArrowRight size={18} strokeWidth={2.5} aria-hidden="true" />
-            </button>
+            <GlassButton
+                type="submit"
+                id="save-log-btn"
+                size="lg"
+                material="tinted"
+                className="glass-cta bg-[#4f46e5] text-white"
+                icon={<ArrowRight strokeWidth={2.5} aria-hidden="true" />}
+            >
+                {editLog ? 'Save changes' : 'Save Log'}
+            </GlassButton>
         </form>
     )
 }

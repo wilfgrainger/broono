@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { Pencil, Printer, Trash2 } from 'lucide-react'
 import { Capacitor } from '@capacitor/core'
+import { GlassCard } from '@/components/liquid-glass/glass-card'
 import ConfirmDialog, { type ConfirmDialogHandle } from '../components/ConfirmDialog'
 import WeightChart from '../components/WeightChart'
 import { useStore, type WeeklyLog } from '../store'
@@ -112,11 +113,11 @@ export default function Progress({ onEdit }: ProgressProps) {
 
       <div className="stat-grid">
         {tiles.map((tile) => (
-          <div key={tile.label} className="card stat-tile">
+          <GlassCard key={tile.label} className="glass-tile rounded-[24px]">
             <p className="stat-tile-label">{tile.label}</p>
             <p className="stat-tile-value">{tile.value}</p>
             {tile.note ? <p className="stat-tile-note">{tile.note}</p> : null}
-          </div>
+          </GlassCard>
         ))}
       </div>
 

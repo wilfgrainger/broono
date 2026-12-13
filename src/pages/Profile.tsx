@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { CalendarPlus } from 'lucide-react'
+import { Switch } from '@/components/liquid-glass/controls/Switch'
 import ChoiceGroup from '../components/ChoiceGroup'
 import ConfirmDialog, { type ConfirmDialogHandle } from '../components/ConfirmDialog'
 import DoseInput from '../components/DoseInput'
@@ -75,6 +76,7 @@ export default function ProfilePage() {
   const [dataMessage, setDataMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
   const [scheme, setScheme] = useState<ColorScheme>(getColorScheme)
   const [reminderMessage, setReminderMessage] = useState('')
+  const [reminderAttempt, setReminderAttempt] = useState(0)
 
   const report = (result: Awaited<ReturnType<typeof saveFile>>, what: string) => {
     if (result === 'cancelled') return setDataMessage(null)
@@ -203,24 +205,27 @@ export default function ProfilePage() {
         </div>
         {canUseDeviceReminders() ? (
           <div>
-            <label className="toggle-row">
-              <input
-                type="checkbox"
+            <div className="switch-row">
+              <Switch
+                // Remounts when permission is refused, so the switch shows off again.
+                key={reminderAttempt}
+                size="lg"
+                color="#4f46e5"
+                label="Remind me on this phone"
                 checked={profile.deviceReminder}
-                aria-describedby="device-reminder-status"
-                onChange={async (event) => {
-                  if (!event.target.checked) {
+                onChange={async (checked) => {
+                  if (!checked) {
                     updateProfile({ deviceReminder: false })
                     setReminderMessage('')
                     return
                   }
                   const granted = await requestReminderPermission().catch(() => false)
                   updateProfile({ deviceReminder: granted })
+                  if (!granted) setReminderAttempt((attempt) => attempt + 1)
                   setReminderMessage(granted ? '' : 'Notifications are switched off for Broono. Turn them on in Android Settings, then try again.')
                 }}
               />
-              <span>Remind me on this phone</span>
-            </label>
+            </div>
             <p id="device-reminder-status" role="status" className="muted-text" style={{ marginTop: 6 }}>
               {reminderMessage || (profile.deviceReminder ? `A notification every ${DAY_NAMES[profile.injectionDayOfWeek]} at ${profile.reminderTime}.` : '')}
             </p>
