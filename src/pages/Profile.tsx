@@ -9,7 +9,7 @@ import { LIMITS, MEDICATIONS, STORE_VERSION, sanitizePersistedState, useStore, t
 import { buildWeeklyReminderIcs } from '../utils/calendar'
 import { canUseDeviceReminders, requestReminderPermission } from '../utils/deviceReminder'
 import { toCsv } from '../utils/csv'
-import { toLocalISODate } from '../utils/date'
+import { isValidISODate, toLocalISODate } from '../utils/date'
 import { formatDose } from '../utils/medications'
 import { saveFile } from '../utils/saveFile'
 import { getColorScheme, setColorScheme, type ColorScheme } from '../utils/theme'
@@ -140,6 +140,7 @@ export default function ProfilePage() {
     // Allow choosing the same file again after an error.
     event.target.value = ''
     if (!file) return
+    setDataMessage(null)
 
     try {
       if (file.size > MAX_IMPORT_BYTES) throw new Error('too large')
@@ -247,7 +248,12 @@ export default function ProfilePage() {
             className="form-input"
             max={toLocalISODate()}
             value={profile.treatmentStartDate}
-            onChange={(event) => updateProfile({ treatmentStartDate: /^\d{4}-\d{2}-\d{2}$/.test(event.target.value) ? event.target.value : '' })}
+            onChange={(event) => {
+              const next = event.target.value
+              // A typed date can bypass `max`, so reject anything after today.
+              if (next === '') return updateProfile({ treatmentStartDate: '' })
+              if (isValidISODate(next) && next <= toLocalISODate()) updateProfile({ treatmentStartDate: next })
+            }}
           />
         </div>
       </div>
@@ -259,7 +265,12 @@ export default function ProfilePage() {
           label="Goal weight (optional)"
           unit={profile.weightUnit}
           value={profile.goalWeight > 0 ? profile.goalWeight : null}
-          onChange={(value) => updateProfile({ goalWeight: value === null ? 0 : validateWeight(value, profile.weightUnit) ?? 0 })}
+          onChange={(value) => {
+            // Only an explicitly empty field clears the goal; half-typed input is ignored.
+            if (value === null) return updateProfile({ goalWeight: 0 })
+            const valid = validateWeight(value, profile.weightUnit)
+            if (valid !== null) updateProfile({ goalWeight: valid })
+          }}
         />
         <NumberSetting
           id="height-cm"
@@ -326,7 +337,7 @@ export default function ProfilePage() {
           <button type="button" id="export-btn" onClick={() => void handleExport()} className="btn-primary">
             Export my local data
           </button>
-          <button type="button" id="import-btn" onClick={() => fileInputRef.current?.click()} className="btn-secondary">
+          <button type="button" id="import-btn" onClick={() => { setDataMessage(null); fileInputRef.current?.click() }} className="btn-secondary">
             Import a backup
           </button>
           <button type="button" id="csv-btn" onClick={() => void handleCsvExport()} className="btn-secondary">
@@ -386,8 +397,8 @@ export default function ProfilePage() {
         Broono local edition — no account, sync or remote backup.
       </p>
       <div style={{ textAlign: 'center', display: 'flex', gap: 16, justifyContent: 'center', paddingBottom: 24 }}>
-        <a href="/privacy" style={{ fontSize: 13, color: 'var(--text-secondary)', textDecoration: 'underline', padding: '12px 4px' }}>Privacy Policy</a>
-        <a href="/terms" style={{ fontSize: 13, color: 'var(--text-secondary)', textDecoration: 'underline', padding: '12px 4px' }}>Terms of Use</a>
+        <a href="/privacy" style={{ fontSize: 13, color: 'var(--text-secondary)', textDecoration: 'underline', display: 'inline-block', padding: '14px 4px' }}>Privacy Policy</a>
+        <a href="/terms" style={{ fontSize: 13, color: 'var(--text-secondary)', textDecoration: 'underline', display: 'inline-block', padding: '14px 4px' }}>Terms of Use</a>
       </div>
     </div>
   )

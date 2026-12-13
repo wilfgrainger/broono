@@ -139,3 +139,10 @@
     break-inside: avoid;
   }
 }
+
+/* ── Progress stat tiles: weights such as "13 st 10 lbs" stay on one line on narrow phones ── */
+.stat-grid { grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); }
+.stat-tile-value { font-size: clamp(15px, 4.6vw, 18px); white-space: nowrap; }
+
+/* ── Touch targets: dose quick picks and the legal links are at least 44px tall ── */
+.dose-pick { min-height: 44px; min-width: 44px; }

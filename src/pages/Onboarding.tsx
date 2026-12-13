@@ -9,6 +9,7 @@ import { ArrowRight, ArrowLeft, Check, Syringe, Target, CalendarDays, Activity, 
 import ReviewRow from '../components/ReviewRow'
 import WeightField from '../components/WeightField'
 import { GlassButton } from '@/components/liquid-glass/glass-button'
+import { toLocalISODate } from '../utils/date'
 import { WEIGHT_UNIT_OPTIONS, convertWeight, formatWeight, getWeightUnitName, validateWeight } from '../utils/weight'
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
@@ -68,7 +69,7 @@ export default function Onboarding() {
             ...rest,
             startWeight: validWeight ?? 0,
             goalWeight: validateWeight(rest.goalWeight, weightUnit) ?? 0,
-            treatmentStartDate: rest.treatmentStartDate || new Date().toLocaleDateString('en-CA'),
+            treatmentStartDate: rest.treatmentStartDate || toLocalISODate(),
         })
         completeOnboarding()
     }

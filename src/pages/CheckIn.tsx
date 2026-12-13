@@ -5,7 +5,8 @@ import DoseInput from '../components/DoseInput'
 import WeightField from '../components/WeightField'
 import { INJECTION_SITES, LIMITS, SYMPTOMS, useStore, type InjectionSite, type Symptom, type WeeklyLog } from '../store'
 import { confirmWithHaptics } from '../utils/deviceReminder'
-import { formatShortDate, toLocalISODate } from '../utils/date'
+import { formatShortDate, isValidISODate } from '../utils/date'
+import { useToday } from '../utils/useToday'
 import { getDoseStatus } from '../utils/medication'
 import { suggestNextSite } from '../utils/stats'
 import { getWeightUnitName, validateWeight } from '../utils/weight'
@@ -26,7 +27,7 @@ export default function CheckIn({ onDone, editLog }: CheckInProps) {
     const updateLog = useStore((s) => s.updateLog)
     const updateProfile = useStore((s) => s.updateProfile)
     const weightUnit = profile.weightUnit
-    const today = toLocalISODate()
+    const today = useToday()
     // The log being edited does not count towards its own site suggestion.
     const injectionLogs = logs.filter((log) => log.site && log.id !== editLog?.id)
     const suggestion = suggestNextSite(injectionLogs)
@@ -76,8 +77,8 @@ export default function CheckIn({ onDone, editLog }: CheckInProps) {
             weightInputRef.current?.focus()
             return
         }
-        // A cleared or future date falls back to today.
-        const logDate = /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= today ? date : today
+        // A cleared or future date keeps the log's original date when editing, else falls back to today.
+        const logDate = isValidISODate(date) && date <= today ? date : editLog?.date ?? today
         const dose = injected && doseMg > 0 ? doseMg : 0
         const entry = {
             date: logDate,

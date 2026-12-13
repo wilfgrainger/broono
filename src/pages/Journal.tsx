@@ -1,8 +1,14 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import ConfirmDialog, { type ConfirmDialogHandle } from '../components/ConfirmDialog'
 import { LIMITS, useStore } from '../store'
 import { formatShortDate } from '../utils/date'
+
+/** The first few words of an entry, to tell apart entries written on the same day. */
+function entrySnippet(text: string) {
+  const words = text.trim().split(/\s+/)
+  return `${words.slice(0, 6).join(' ')}${words.length > 6 ? '…' : ''}`
+}
 
 export default function Journal() {
   const journalEntries = useStore((state) => state.journalEntries)
@@ -11,7 +17,16 @@ export default function Journal() {
   const [newEntry, setNewEntry] = useState('')
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
   const deleteDialogRef = useRef<ConfirmDialogHandle>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const focusHeadingAfterDelete = useRef(false)
   const canSave = newEntry.trim().length > 0
+
+  // The delete button is gone once its entry is removed, so move focus to the page heading.
+  useEffect(() => {
+    if (!focusHeadingAfterDelete.current) return
+    focusHeadingAfterDelete.current = false
+    headingRef.current?.focus()
+  }, [journalEntries.length])
 
   const handleAdd = (event?: React.FormEvent) => {
     event?.preventDefault()
@@ -32,7 +47,7 @@ export default function Journal() {
   return (
     <div className="page-enter space-y-6" style={{ paddingTop: 8 }}>
       <div>
-        <h1 className="page-title">Journal</h1>
+        <h1 ref={headingRef} tabIndex={-1} className="page-title">Journal</h1>
         <p className="page-subtitle">Private notes stored only on this device.</p>
       </div>
 
@@ -48,7 +63,7 @@ export default function Journal() {
           onKeyDown={handleKey}
           placeholder="Noticed your clothes fitting looser? Less food noise today? Energy levels improving?"
         />
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, borderTop: '1px solid #e2e8f0', paddingTop: 10 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, borderTop: '1px solid var(--line)', paddingTop: 10 }}>
           <span style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600 }}>
             {newEntry.length > 0 ? `${newEntry.length} / ${LIMITS.journalEntry}` : 'Your private space'}
           </span>
@@ -99,7 +114,7 @@ export default function Journal() {
                   setPendingDeleteId(entry.id)
                   deleteDialogRef.current?.open()
                 }}
-                aria-label={`Delete entry from ${formatShortDate(entry.date)}`}
+                aria-label={`Delete entry from ${formatShortDate(entry.date)}: ${entrySnippet(entry.text)}`}
                 style={{ position: 'absolute', top: 4, right: 4 }}
               >
                 <Trash2 size={16} color="var(--danger)" strokeWidth={2} aria-hidden="true" />
@@ -115,7 +130,11 @@ export default function Journal() {
         description="This journal entry will be removed from this device. This cannot be undone."
         confirmLabel="Delete entry"
         cancelLabel="Keep it"
-        onConfirm={() => { if (pendingDeleteId) removeJournalEntry(pendingDeleteId) }}
+        onConfirm={() => {
+          if (!pendingDeleteId) return
+          focusHeadingAfterDelete.current = true
+          removeJournalEntry(pendingDeleteId)
+        }}
       />
     </div>
   )
