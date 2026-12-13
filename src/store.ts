@@ -1,10 +1,10 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
-import { MEDICATIONS, parseDose, type MedicationName } from './utils/medications'
-import { INJECTION_SITES, type InjectionSite } from './utils/stats'
-import { formatShortDate, toLocalISODate } from './utils/date'
-import { safeLocalStorage } from './utils/storageHealth'
-import { convertWeight, guessWeightUnit, validateWeight, type WeightUnit } from './utils/weight'
+import { MEDICATIONS, parseDose, type MedicationName } from './utils/medications.ts'
+import { INJECTION_SITES, type InjectionSite } from './utils/stats.ts'
+import { formatShortDate, isValidISODate, toLocalISODate } from './utils/date.ts'
+import { safeLocalStorage } from './utils/storageHealth.ts'
+import { convertWeight, guessWeightUnit, validateWeight, type WeightUnit } from './utils/weight.ts'
 
 export type { MedicationName, WeightUnit, InjectionSite }
 export { MEDICATIONS, INJECTION_SITES }
@@ -144,13 +144,21 @@ const createPersistedState = (): PersistedAppState => ({
 // Anything read back from storage or from a backup file is untrusted: it may be
 // from an older version, hand-edited, or not a Broono file at all.
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 const asText = (value: unknown, maxLength: number) =>
   typeof value === 'string' ? value.slice(0, maxLength) : ''
-const asDate = (value: unknown) =>
-  typeof value === 'string' && ISO_DATE.test(value) ? value : null
+const asDate = (value: unknown) => (isValidISODate(value) ? value : null)
+// Only real numbers or numeric strings: Number(true), Number([5]) and Number(null) must not become weights.
+const asNumber = (value: unknown) =>
+  typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN
+/** Keeps ids unique so editing or deleting one entry never touches another. */
+const uniqueId = (value: unknown, seen: Set<string>) => {
+  let id = asText(value, 80)
+  if (!id || seen.has(id)) id = uid()
+  seen.add(id)
+  return id
+}
 const clampInt = (value: unknown, min: number, max: number, fallback: number) =>
   typeof value === 'number' && Number.isFinite(value) ? Math.min(Math.max(Math.round(value), min), max) : fallback
 
@@ -173,8 +181,8 @@ function sanitizeProfile(raw: unknown, sourceVersion: number): UserProfile {
     // Versions before 6 stored the dose as free text ("5mg").
     doseMg: parseDose(raw.doseMg ?? raw.dose),
     injectionDayOfWeek: clampInt(raw.injectionDayOfWeek, 0, 6, base.injectionDayOfWeek),
-    startWeight: validateWeight(Number(raw.startWeight), weightUnit) ?? 0,
-    goalWeight: validateWeight(Number(raw.goalWeight), weightUnit) ?? 0,
+    startWeight: validateWeight(asNumber(raw.startWeight), weightUnit) ?? 0,
+    goalWeight: validateWeight(asNumber(raw.goalWeight), weightUnit) ?? 0,
     heightCm: clampInt(raw.heightCm, 0, 250, 0) >= 100 ? clampInt(raw.heightCm, 0, 250, 0) : 0,
     treatmentStartDate: asDate(raw.treatmentStartDate) ?? '',
     reminderTime: typeof raw.reminderTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(raw.reminderTime) ? raw.reminderTime : base.reminderTime,
@@ -187,11 +195,12 @@ function sanitizeProfile(raw: unknown, sourceVersion: number): UserProfile {
 
 function sanitizeLogs(raw: unknown, unit: WeightUnit): WeeklyLog[] {
   if (!Array.isArray(raw)) return []
+  const seen = new Set<string>()
 
   return raw.flatMap((entry): WeeklyLog[] => {
     if (!isRecord(entry)) return []
     const date = asDate(entry.date)
-    const weight = validateWeight(Number(entry.weight), unit)
+    const weight = validateWeight(asNumber(entry.weight), unit)
     if (!date || weight === null) return []
 
     const symptoms = Array.isArray(entry.symptoms)
@@ -199,7 +208,7 @@ function sanitizeLogs(raw: unknown, unit: WeightUnit): WeeklyLog[] {
       : []
 
     return [{
-      id: asText(entry.id, 80) || uid(),
+      id: uniqueId(entry.id, seen),
       date,
       displayDate: formatShortDate(date),
       weight,
@@ -213,6 +222,7 @@ function sanitizeLogs(raw: unknown, unit: WeightUnit): WeeklyLog[] {
 
 function sanitizeJournal(raw: unknown): JournalEntry[] {
   if (!Array.isArray(raw)) return []
+  const seen = new Set<string>()
 
   return raw.flatMap((entry): JournalEntry[] => {
     if (!isRecord(entry)) return []
@@ -220,7 +230,7 @@ function sanitizeJournal(raw: unknown): JournalEntry[] {
     const text = asText(entry.text, LIMITS.journalEntry).trim()
     if (!date || !text) return []
 
-    return [{ id: asText(entry.id, 80) || uid(), date, displayDate: formatShortDate(date), text }]
+    return [{ id: uniqueId(entry.id, seen), date, displayDate: formatShortDate(date), text }]
   })
 }
 
@@ -276,6 +286,7 @@ export const useStore = create<AppState>()(
               ...state.profile,
               weightUnit: unit,
               startWeight: convertWeight(state.profile.startWeight, from, unit),
+              goalWeight: convertWeight(state.profile.goalWeight, from, unit),
             },
             logs: state.logs.map((log) => ({ ...log, weight: convertWeight(log.weight, from, unit) })),
           }
@@ -340,6 +351,7 @@ export const useStore = create<AppState>()(
 
       addProtein: (grams) =>
         set((state) => {
+          if (!Number.isFinite(grams)) return {}
           const date = today()
           const current = state.dailyProtein.date === date ? state.dailyProtein.grams : 0
 
@@ -371,6 +383,12 @@ export const useStore = create<AppState>()(
       }),
       migrate: (persistedState, version) =>
         sanitizePersistedState(persistedState, version) ?? createPersistedState(),
+      // `migrate` only runs when the stored version is old; storage that was edited
+      // or damaged at the current version must be validated too.
+      merge: (persistedState, currentState) => ({
+        ...currentState,
+        ...(sanitizePersistedState(persistedState, STORE_VERSION) ?? {}),
+      }),
     },
   ),
 )

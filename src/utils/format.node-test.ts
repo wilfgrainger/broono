@@ -55,3 +55,23 @@ test('splitStones and guessWeightUnit', () => {
   assert.equal(guessWeightUnit('de-DE'), 'kg')
   assert.equal(guessWeightUnit(undefined), 'kg')
 })
+
+test('formatWeight never shows a negative zero and handles stone carry', () => {
+  assert.equal(formatWeight(-0.04, 'kg'), '0 kg')
+  assert.equal(formatWeight(-0.04, 'st'), '0 lbs')
+  assert.equal(formatWeight(-1.5, 'kg'), '-1.5 kg')
+  assert.equal(formatWeight(195, 'st'), '13 st 13 lbs')
+  assert.equal(formatWeight(195.96, 'st'), '14 st')
+  assert.deepEqual(splitStones(27.96), { stones: 2, pounds: 0 })
+})
+
+test('kg to pounds and back stays within the display precision', () => {
+  for (let kg = 40; kg <= 250; kg += 0.1) {
+    const start = Math.round(kg * 10) / 10
+    assert.equal(convertWeight(convertWeight(start, 'kg', 'lbs'), 'lbs', 'kg'), start)
+  }
+  assert.equal(convertWeight(100, 'lbs', 'st'), 100)
+  assert.equal(validateWeight(Number.NaN, 'kg'), null)
+  assert.equal(validateWeight(501, 'kg'), null)
+  assert.equal(validateWeight(500, 'kg'), 500)
+})

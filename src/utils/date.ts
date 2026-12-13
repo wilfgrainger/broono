@@ -12,7 +12,19 @@ export function toLocalISODate(date: Date = new Date()): string {
 /** Parses a stored `YYYY-MM-DD` string as local midnight. */
 export function parseLocalISODate(isoDate: string): Date {
   const [year, month, day] = isoDate.split('-').map(Number)
-  return new Date(year, (month || 1) - 1, day || 1)
+  const date = new Date(2000, (month || 1) - 1, day || 1)
+  // `new Date(y, ...)` maps years 0-99 to 1900-1999; setFullYear does not.
+  date.setFullYear(year)
+  return date
+}
+
+/** True for a real calendar date written as `YYYY-MM-DD` (rejects 2026-02-31, 2026-13-01). */
+export function isValidISODate(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const [year, month, day] = value.split('-').map(Number)
+  const date = new Date(Date.UTC(2000, month - 1, day))
+  date.setUTCFullYear(year)
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
 }
 
 export function formatShortDate(isoDate: string): string {

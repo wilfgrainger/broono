@@ -69,8 +69,9 @@ export function splitStones(totalPounds: number): { stones: number; pounds: numb
 
 /** Formats a weight or a weight difference with its unit, e.g. `82.3 kg`, `195 lbs`, `13 st 13 lbs`. */
 export function formatWeight(value: number, unit: WeightUnit): string {
-  const sign = value < 0 ? '-' : ''
   const absoluteValue = roundToTenth(Math.abs(value))
+  // A difference that rounds to zero is "0", not "-0".
+  const sign = value < 0 && absoluteValue > 0 ? '-' : ''
 
   if (unit !== 'st') {
     return `${sign}${formatDecimal(absoluteValue)} ${getWeightInputUnitLabel(unit)}`

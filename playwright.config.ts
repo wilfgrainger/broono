@@ -13,6 +13,8 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
     video: 'retain-on-failure',
+    // Use a preinstalled Chromium when its Playwright build differs from the pinned one.
+    launchOptions: process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {},
   },
   webServer: {
     // Test the production build so the strict Content-Security-Policy is exercised too.
