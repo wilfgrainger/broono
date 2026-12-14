@@ -119,9 +119,18 @@ test('treatment start in the future never shows negative weeks', async ({ page }
   await expect(weeks).toHaveText('0')
 })
 
-for (const colorScheme of ['light', 'dark'] as const) {
-  test(`main tabs fit a 390x844 phone with 44px touch targets (${colorScheme})`, async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 })
+const viewports = [
+  { name: '360x740 small Android', width: 360, height: 740 },
+  { name: '390x844 phone', width: 390, height: 844 },
+  { name: '844x390 landscape phone', width: 844, height: 390 },
+  { name: '820x1180 tablet portrait', width: 820, height: 1180 },
+  { name: '1180x820 tablet landscape', width: 1180, height: 820 },
+  { name: '1440x900 desktop', width: 1440, height: 900 },
+]
+
+for (const viewport of viewports) for (const colorScheme of ['light', 'dark'] as const) {
+  test(`main tabs fit ${viewport.name} with 44px touch targets (${colorScheme})`, async ({ page }) => {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height })
     await page.emulateMedia({ colorScheme })
     await setUp(page)
     await saveLog(page, '13', '10')
@@ -138,7 +147,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     for (const tab of tabs) {
       await tab.open()
       await page.waitForTimeout(500) // page-enter animation
-      const result = await page.evaluate(() => {
+      const result = await page.evaluate(async () => {
         const main = document.querySelector('main') as HTMLElement
         const small: string[] = []
         const controls = document.querySelectorAll<HTMLElement>('button, a[href], input:not([type=hidden]):not([type=radio]):not([type=checkbox]):not([type=range]), select, textarea, summary')
@@ -148,7 +157,14 @@ for (const colorScheme of ['light', 'dark'] as const) {
           if (rect.width === 0 || rect.height === 0) continue
           if (rect.width < 43.5 || rect.height < 43.5) small.push(`${el.tagName} ${el.getAttribute('aria-label') ?? el.textContent?.trim().slice(0, 30) ?? ''} ${Math.round(rect.width)}x${Math.round(rect.height)}`)
         }
+        // Scrolled to the end, the last content must clear the floating nav.
+        main.scrollTop = main.scrollHeight
+        await new Promise((resolve) => setTimeout(resolve, 600)) // smooth scrolling settles
+        const nav = document.querySelector('.bottom-nav .nav-glass') as HTMLElement | null
+        const last = Array.from(main.querySelectorAll<HTMLElement>('*')).filter((el) => el.getBoundingClientRect().height > 0 && el.checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true })).reduce((max, el) => Math.max(max, el.getBoundingClientRect().bottom), 0)
+        const navTop = nav ? nav.getBoundingClientRect().top : Infinity
         return {
+          hiddenBehindNav: last - navTop,
           pageOverflow: document.documentElement.scrollWidth - window.innerWidth,
           mainOverflow: main.scrollWidth - main.clientWidth,
           small,
@@ -156,6 +172,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       })
       expect(result.pageOverflow, `${tab.name} page overflow`).toBeLessThanOrEqual(0)
       expect(result.mainOverflow, `${tab.name} main overflow`).toBeLessThanOrEqual(0)
+      expect(result.hiddenBehindNav, `${tab.name} content hidden behind nav`).toBeLessThanOrEqual(1)
       expect(result.small, `${tab.name} small touch targets`).toEqual([])
     }
   })

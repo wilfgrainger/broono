@@ -283,7 +283,7 @@ export default function Onboarding() {
                         }}>
                             <p style={{ margin: '0 0 12px 0', fontSize: '1rem', fontWeight: 700, display: 'flex', justifyContent: 'space-between' }}>
                                 <label htmlFor="water-goal-input">Hydration Goal</label>
-                                <span style={{ color: 'var(--brand-mid)' }}>{localProfile.waterGoalGlasses} glasses</span>
+                                <span style={{ color: 'var(--brand-text)' }}>{localProfile.waterGoalGlasses} glasses</span>
                             </p>
                             <input
                                 id="water-goal-input"
@@ -307,7 +307,7 @@ export default function Onboarding() {
                         }}>
                             <p style={{ margin: '0 0 12px 0', fontSize: '1rem', fontWeight: 700, display: 'flex', justifyContent: 'space-between' }}>
                                 <label htmlFor="protein-goal-input">Protein Goal</label>
-                                <span style={{ color: 'var(--brand-mid)' }}>{localProfile.proteinGoalG}g</span>
+                                <span style={{ color: 'var(--brand-text)' }}>{localProfile.proteinGoalG}g</span>
                             </p>
                             <input
                                 id="protein-goal-input"

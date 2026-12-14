@@ -187,7 +187,7 @@ test('weekly log validates, saves and feeds the dashboard and progress', async (
   await page.getByRole('spinbutton', { name: 'Stones' }).fill('13')
   await page.getByRole('spinbutton', { name: 'Pounds' }).fill('13')
   await page.getByRole('radio', { name: /^Left Thigh/ }).check()
-  await page.getByRole('button', { name: '7.5 milligrams' }).click()
+  await page.getByRole('button', { name: '7.5 mg' }).click()
   // Side effects are multi-select, and choosing one clears "None".
   await page.getByRole('checkbox', { name: 'Nausea' }).check()
   await page.getByRole('checkbox', { name: 'Fatigue' }).check()
@@ -389,7 +389,7 @@ test('logging injections builds the level estimate, rotates sites and tracks the
 
   await page.getByRole('button', { name: 'Log', exact: true }).click()
   await page.getByRole('radio', { name: /^Left Stomach/ }).check()
-  await page.getByRole('button', { name: '2.5 milligrams', exact: true }).click()
+  await page.getByRole('button', { name: '2.5 mg', exact: true }).click()
   // An injection can be logged without a weigh-in.
   await page.getByRole('button', { name: /Save Log/ }).click()
   await expect(page.getByRole('status')).toContainText('Log Saved')
