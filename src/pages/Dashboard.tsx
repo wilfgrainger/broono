@@ -1,5 +1,5 @@
 import { Beef, Droplets, Minus, Plus, Syringe, TrendingDown, TrendingUp } from 'lucide-react'
-import { GlassCard } from '@/components/liquid-glass/glass-card'
+import { GlassCard } from '../components/glass/DeferredGlass'
 import LevelChart from '../components/LevelChart'
 import { useStore } from '../store'
 import type { Tab } from '../tabs'
