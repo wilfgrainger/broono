@@ -146,3 +146,15 @@
 
 /* ── Touch targets: dose quick picks and the legal links are at least 44px tall ── */
 .dose-pick { min-height: 44px; min-width: 44px; }
+
+/* The kit's host rules (from its GLASS_CSS), present before the kit's code arrives so a glass
+   component looks and sits the same before and after the deferred kit loads. */
+@layer components {
+  :where([data-glass-host]) {
+    position: relative;
+    isolation: isolate;
+  }
+}
+[data-glass-host] {
+  -webkit-tap-highlight-color: transparent;
+}

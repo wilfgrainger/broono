@@ -15,7 +15,7 @@ import {
     Weight,
 } from 'lucide-react'
 import { useStore } from '../store'
-import { GlassButton } from '@/components/liquid-glass/glass-button'
+import { GlassButton } from '../components/glass/DeferredGlass'
 import '../landing.css'
 
 export default function Login() {

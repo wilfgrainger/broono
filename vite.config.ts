@@ -51,5 +51,15 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        // React changes far less often than Broono, so it gets its own file that
+        // browsers keep across releases. Pages and the Liquid Glass kit are split
+        // by their dynamic imports (src/pages.ts, src/components/glass/loadGlass.ts).
+        manualChunks(id) {
+          if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) return 'react'
+        },
+      },
+    },
   },
 })
