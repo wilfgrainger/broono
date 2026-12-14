@@ -71,17 +71,19 @@ jobs:
 
       - name: Verify local-only artifact
         run: |
+          # `! cmd` never trips `set -e`, so absent markers are checked with `absent`.
+          absent() { if grep "$@"; then echo "::error::Forbidden marker found: $*"; exit 1; fi; }
           grep -q 'broono-local-only-2026-08-02-v1' dist/index.html
           grep -q "connect-src 'none'" dist/index.html
           grep -q "script-src 'self' 'sha256-" dist/index.html
-          ! grep -q "script-src 'self' 'unsafe-inline'" dist/index.html
+          absent -q "script-src 'self' 'unsafe-inline'" dist/index.html
           test "$(cat dist/CNAME)" = "broono.app"
           grep -q 'One-release service-worker kill switch' dist/sw.js
           test -f dist/manifest.webmanifest && test -f dist/icons/icon-512.png
           test ! -d backend
-          ! grep -R -E 'api\.broono\.app|VITE_API_URL|GoogleAuth|NativePurchases|D1Database' src dist package.json
-          ! grep -q 'android.permission.INTERNET' android/app/src/main/AndroidManifest.xml
-          ! grep -q 'com.android.vending.BILLING' android/app/src/main/AndroidManifest.xml
+          absent -R -E --exclude=local-only.node-test.ts 'api\.broono\.app|VITE_API_URL|GoogleAuth|NativePurchases|D1Database' src dist package.json
+          absent -q 'android.permission.INTERNET' android/app/src/main/AndroidManifest.xml
+          absent -q 'com.android.vending.BILLING' android/app/src/main/AndroidManifest.xml
 
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'
