@@ -157,6 +157,8 @@
 }
 [data-glass-host] {
   -webkit-tap-highlight-color: transparent;
+}
+
 
 /* ── v0.3 responsive QA: tablets, landscape phones, safe-area insets ── */
 /* Portrait tablets: the device card grows so content is not a narrow strip in a big page.
