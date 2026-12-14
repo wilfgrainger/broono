@@ -10,7 +10,7 @@ import ReviewRow from '../components/ReviewRow'
 import WeightField from '../components/WeightField'
 import { GlassButton } from '@/components/liquid-glass/glass-button'
 import { toLocalISODate } from '../utils/date'
-import { WEIGHT_UNIT_OPTIONS, convertWeight, formatWeight, getWeightUnitName, validateWeight } from '../utils/weight'
+import { WEIGHT_UNIT_OPTIONS, formatWeight, getWeightUnitName, reconcileWeightKg, validateWeight, weightFromKg } from '../utils/weight'
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const LAST_STEP = 5
@@ -78,14 +78,21 @@ export default function Onboarding() {
         setLocalProfile((prev) => ({ ...prev, ...updates }))
     }
 
-    // Keep an already-entered weight meaningful when the unit changes.
+    // Keep an already-entered weight meaningful when the unit changes. The
+    // unrounded kilograms are kept so switching back returns the number entered.
     const changeUnit = (unit: WeightUnit) => {
-        setLocalProfile((prev) => ({
-            ...prev,
-            weightUnit: unit,
-            startWeight: convertWeight(prev.startWeight, prev.weightUnit, unit),
-            goalWeight: convertWeight(prev.goalWeight, prev.weightUnit, unit),
-        }))
+        setLocalProfile((prev) => {
+            const startWeightKg = reconcileWeightKg(prev.startWeight, prev.startWeightKg, prev.weightUnit)
+            const goalWeightKg = reconcileWeightKg(prev.goalWeight, prev.goalWeightKg, prev.weightUnit)
+            return {
+                ...prev,
+                weightUnit: unit,
+                startWeight: weightFromKg(startWeightKg, unit),
+                startWeightKg,
+                goalWeight: weightFromKg(goalWeightKg, unit),
+                goalWeightKg,
+            }
+        })
         setWeightError('')
     }
 

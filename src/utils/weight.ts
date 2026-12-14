@@ -1,6 +1,8 @@
-// Weights are stored as one number per entry: kilograms when the unit is `kg`,
-// total pounds when it is `lbs` or `st`. `st` only changes how pounds are
-// entered and displayed (stones and pounds).
+// Each weight is stored twice: as the number shown in the user's unit (one
+// decimal; kilograms when the unit is `kg`, total pounds when it is `lbs` or
+// `st`) and as unrounded kilograms. The kilograms are the source of truth when
+// the unit changes, so switching back and forth never drifts. `st` only changes
+// how pounds are entered and displayed (stones and pounds).
 export type WeightUnit = 'kg' | 'lbs' | 'st'
 
 export const POUNDS_PER_STONE = 14
@@ -46,6 +48,29 @@ export function convertWeight(value: number, from: WeightUnit, to: WeightUnit): 
   if (usesPounds(from) === usesPounds(to)) return value
   const converted = usesPounds(to) ? value * POUNDS_PER_KG : value / POUNDS_PER_KG
   return roundToTenth(converted)
+}
+
+/** Unrounded kilograms for a weight shown in `unit`. */
+export function weightToKg(value: number, unit: WeightUnit): number {
+  return usesPounds(unit) ? value / POUNDS_PER_KG : value
+}
+
+/** The weight shown in `unit` (one decimal) for unrounded kilograms. */
+export function weightFromKg(kg: number, unit: WeightUnit): number {
+  return roundToTenth(usesPounds(unit) ? kg * POUNDS_PER_KG : kg)
+}
+
+/**
+ * Kilograms that belong to a shown weight: `kg` when it still matches `value`
+ * (to one decimal)
+ * in `unit`, otherwise kilograms derived from `value` (a new entry, an edit, or
+ * data saved before kilograms were kept). Returns 0 for an empty weight.
+ */
+export function reconcileWeightKg(value: number, kg: unknown, unit: WeightUnit): number {
+  if (!(value > 0) || !Number.isFinite(value)) return 0
+  const shown = roundToTenth(value)
+  if (typeof kg === 'number' && Number.isFinite(kg) && kg > 0 && weightFromKg(kg, unit) === shown) return kg
+  return weightToKg(shown, unit)
 }
 
 /** Returns a valid stored weight, or null when the value is missing or implausible. */

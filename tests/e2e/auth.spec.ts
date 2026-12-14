@@ -236,14 +236,37 @@ test('changing the weight unit converts saved weights instead of relabelling the
   await page.getByRole('button', { name: 'Home', exact: true }).click()
   await expect(page.getByText('88.5 kg')).toBeVisible()
 
-  // Plain pounds are shown as pounds, not forced into stones.
+  // Plain pounds are shown as pounds, not forced into stones, and the pounds
+  // entered (13 st 13 lbs = 195 lbs) come back exactly rather than via 88.5 kg.
   await page.getByRole('button', { name: 'Open settings' }).click()
   await page.getByRole('radio', { name: /^Pounds$/ }).check()
   await page.getByRole('button', { name: 'Home', exact: true }).click()
-  await expect(page.getByText('195.1 lbs')).toBeVisible()
+  await expect(page.getByText('195 lbs', { exact: true })).toBeVisible()
 
   stored = await readStore(page)
   expect(stored.state.profile.weightUnit).toBe('lbs')
+})
+
+test('switching the weight unit back and forth never changes the saved weight', async ({ page }) => {
+  await startLocally(page)
+  await completeOnboarding(page)
+  await saveLog(page, '13', '13')
+  const home = page.getByRole('button', { name: 'Home', exact: true })
+  await expect(page.getByText('13 st 13 lbs')).toBeVisible()
+
+  for (let round = 0; round < 3; round += 1) {
+    for (const [unit, shown] of [['Kilograms', '88.5 kg'], [/^Pounds$/, '195 lbs'], ['Stones & pounds', '13 st 13 lbs']] as const) {
+      await page.getByRole('button', { name: 'Open settings' }).click()
+      await page.getByRole('radio', { name: unit }).check()
+      await home.click()
+      await expect(page.locator('.weight-display')).toHaveText(shown)
+    }
+  }
+
+  const stored = await readStore(page)
+  expect(stored.state.profile.weightUnit).toBe('st')
+  expect(stored.state.logs[0].weight).toBe(195)
+  expect(stored.state.profile.startWeight).toBe(200)
 })
 
 test('daily protein and water targets can be counted up and corrected', async ({ page }) => {
@@ -287,7 +310,11 @@ test('data saved by the previous store version is migrated, not lost', async ({ 
   await expect(page.getByText(/4 lbs down/)).toBeVisible()
 
   const stored = await readStore(page)
-  expect(stored.version).toBe(6)
+  expect(stored.version).toBe(7)
+  // Kilograms are added next to each weight; the shown weights are unchanged.
+  expect(stored.state.profile.startWeight).toBe(200)
+  expect(stored.state.logs[0].weight).toBe(196)
+  expect(stored.state.logs[0].weightKg).toBeCloseTo(196 / 2.2046226218, 9)
   expect(stored.state.profile.doseMg).toBe(1)
   expect(stored.state.logs[0].doseMg).toBe(0)
   expect(stored.state.profile.weightUnit).toBe('st')
