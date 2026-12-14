@@ -25,7 +25,7 @@ export default function Login() {
         <div className="landing-page">
             <header className="landing-header">
                 <div className="landing-shell landing-nav">
-                    <a className="landing-brand" href="/" aria-label="Broono home">
+                    <a className="landing-brand" href="/">
                         <span className="landing-brand-mark" aria-hidden="true"><span>b</span></span>
                         <span className="landing-brand-name">broono<b>.</b></span>
                     </a>

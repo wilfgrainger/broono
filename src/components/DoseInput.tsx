@@ -56,7 +56,7 @@ export default function DoseInput({ id, label, medication, value, onChange }: Do
             type="button"
             className="dose-pick"
             aria-pressed={value === strength}
-            aria-label={`${strength} milligrams`}
+            aria-label={`${strength} mg`}
             onClick={() => set(strength)}
           >
             {strength} mg

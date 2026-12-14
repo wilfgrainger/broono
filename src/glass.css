@@ -146,3 +146,33 @@
 
 /* ── Touch targets: dose quick picks and the legal links are at least 44px tall ── */
 .dose-pick { min-height: 44px; min-width: 44px; }
+
+/* ── v0.3 responsive QA: tablets, landscape phones, safe-area insets ── */
+/* Portrait tablets: the device card grows so content is not a narrow strip in a big page.
+   Cards stay readable (max 640px) and never stretch across a desktop. */
+@media (min-width: 768px) and (min-height: 700px) {
+  .app-shell { max-width: 640px; max-height: 960px; }
+  .app-main { padding-left: 28px; padding-right: 28px; }
+  .app-header { padding-left: 32px; padding-right: 32px; }
+}
+
+/* Landscape phones: the framed device card would leave ~100px of content, so use the whole
+   screen (content capped at 720px and centred), drop the frame, and shrink the nav. */
+@media (max-height: 520px) and (orientation: landscape) {
+  #root { padding: 0; }
+  .app-shell {
+    max-width: 720px;
+    height: 100dvh;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+  .app-header { padding-top: calc(env(safe-area-inset-top, 0px) + 6px); padding-bottom: 6px; }
+  .app-main { padding-bottom: 84px; }
+  .bottom-nav { border-radius: 0; padding: 0 12px calc(env(safe-area-inset-bottom, 0px) + 6px); }
+  .nav-btn { height: 48px; gap: 0; }
+  .onboarding-wrapper { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+}
