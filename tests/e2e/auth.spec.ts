@@ -248,13 +248,16 @@ test('changing the weight unit converts saved weights instead of relabelling the
 })
 
 test('switching the weight unit back and forth never changes the saved weight', async ({ page }) => {
+  // Each round redraws the glass on three screens, which is slow on software-rendered CI.
+  // Drift shows after one round; the unit tests cover 50 switches.
+  test.slow()
   await startLocally(page)
   await completeOnboarding(page)
   await saveLog(page, '13', '13')
   const home = page.getByRole('button', { name: 'Home', exact: true })
   await expect(page.getByText('13 st 13 lbs')).toBeVisible()
 
-  for (let round = 0; round < 3; round += 1) {
+  for (let round = 0; round < 2; round += 1) {
     for (const [unit, shown] of [['Kilograms', '88.5 kg'], [/^Pounds$/, '195 lbs'], ['Stones & pounds', '13 st 13 lbs']] as const) {
       await page.getByRole('button', { name: 'Open settings' }).click()
       await page.getByRole('radio', { name: unit }).check()
