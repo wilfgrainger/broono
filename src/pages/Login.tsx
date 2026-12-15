@@ -15,6 +15,7 @@ import {
     Weight,
 } from 'lucide-react'
 import { useStore } from '../store'
+import { GlassButton } from '../components/glass/DeferredGlass'
 import '../landing.css'
 
 export default function Login() {
@@ -24,7 +25,7 @@ export default function Login() {
         <div className="landing-page">
             <header className="landing-header">
                 <div className="landing-shell landing-nav">
-                    <a className="landing-brand" href="/" aria-label="Broono home">
+                    <a className="landing-brand" href="/">
                         <span className="landing-brand-mark" aria-hidden="true"><span>b</span></span>
                         <span className="landing-brand-name">broono<b>.</b></span>
                     </a>
@@ -197,14 +198,15 @@ export default function Login() {
                             <p className="signin-card-intro">
                                 There is no account to create. Starting Broono writes only to this browser or installed app. Clearing site/app data erases the information.
                             </p>
-                            <button
-                                type="button"
+                            <GlassButton
+                                size="lg"
+                                material="tinted"
                                 onClick={startLocally}
-                                className="start-btn"
+                                className="glass-cta landing-start-glass bg-[#4f46e5] text-white"
+                                icon={<ArrowRight aria-hidden="true" />}
                             >
                                 Start using Broono
-                                <ArrowRight size={18} aria-hidden="true" />
-                            </button>
+                            </GlassButton>
                             <p className="signin-review-note">
                                 By continuing, you acknowledge that Broono is a personal tracker and not medical advice.
                             </p>

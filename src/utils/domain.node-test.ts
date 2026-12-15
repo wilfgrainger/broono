@@ -99,3 +99,75 @@ test('device reminder schedule uses the plugin weekday numbering', async () => {
   assert.deepEqual(reminderSchedule({ dayOfWeek: 0, time: '08:30' }), { on: { weekday: 1, hour: 8, minute: 30 }, allowWhileIdle: true })
   assert.deepEqual(reminderSchedule({ dayOfWeek: 6, time: '21:05' }).on, { weekday: 7, hour: 21, minute: 5 })
 })
+
+test('date validation rejects impossible days and keeps early years', async () => {
+  const { isValidISODate, parseLocalISODate } = await import('./date.ts')
+  assert.equal(isValidISODate('2024-02-29'), true)
+  assert.equal(isValidISODate('2026-02-29'), false)
+  assert.equal(isValidISODate('2026-04-31'), false)
+  assert.equal(isValidISODate('2026-00-10'), false)
+  assert.equal(isValidISODate('2026-1-1'), false)
+  assert.equal(isValidISODate(20261118), false)
+  assert.equal(parseLocalISODate('0050-06-01').getFullYear(), 50)
+})
+
+test('dose status across a week boundary and year end', () => {
+  // 2026-12-31 is a Thursday (4); Monday (1) is 4 days later.
+  assert.deepEqual(getDoseStatus(1, '2026-12-28', '2026-12-31'), { nextDate: '2027-01-04', daysUntil: 4, takenToday: false })
+  // Logged early on another day: still waits for the scheduled day.
+  assert.equal(getDoseStatus(4, '2026-12-29', '2026-12-31').daysUntil, 0)
+})
+
+test('weekly rate uses the last ~5 weeks and ignores short spans', () => {
+  assert.equal(weeklyRate([{ date: '2026-11-01', weight: 100 }, { date: '2026-11-04', weight: 99 }]), null)
+  const logs = [{ date: '2026-08-01', weight: 120 }, { date: '2026-10-04', weight: 100 }, { date: '2026-11-01', weight: 96 }]
+  assert.equal(weeklyRate(logs), -1)
+  assert.equal(weeklyRate([...logs].reverse()), -1)
+  assert.equal(percentChange(80.5, 80.5), 0)
+  assert.equal(bmi(80, 99), null)
+  assert.equal(bmi(0, 180), null)
+  assert.equal(bmi(Number.NaN, 180), null)
+})
+
+test('level estimate tolerates bad step sizes and future/duplicate doses', () => {
+  const doses = [{ date: '2026-11-18', doseMg: 5 }, { date: '2026-11-18', doseMg: 0 }, { date: '2026-11-25', doseMg: 5 }]
+  assert.equal(estimateLevels(doses, 'tirzepatide', { today: '2026-11-18', fromDay: 0, toDay: 2, stepDays: 0 }).length, 9)
+  assert.equal(estimateLevels(doses, 'tirzepatide', { today: '2026-11-18', fromDay: 0, toDay: 2, stepDays: -1 }).length, 9)
+  assert.deepEqual(estimateLevels(doses, 'tirzepatide', { today: '2026-11-18', fromDay: Number.NaN, toDay: 2 }), [])
+  assert.equal(currentLevel([{ date: '2026-11-18', doseMg: 0 }], 'tirzepatide', '2026-11-18'), null)
+  // Half-life: a week after peak-ish the level falls by roughly the half-life ratio.
+  const [d3, d8] = estimateLevels([{ date: '2026-11-18', doseMg: 5 }], 'tirzepatide', { today: '2026-11-18', fromDay: 3, toDay: 8, stepDays: 5 })
+  assert.ok(Math.abs(d8.level / d3.level - 0.5) < 0.05, `${d8.level / d3.level}`)
+})
+
+test('calendar lines are folded at 75 octets without splitting characters', async () => {
+  const { buildWeeklyReminderIcs, foldLine } = await import('./calendar.ts')
+  const long = `Remember: ${'é,;\\'.repeat(60)}\nsecond line\r\nthird`
+  const ics = buildWeeklyReminderIcs({ dayOfWeek: 0, time: '07:05', title: 'T', description: long, today: '2026-03-28', uid: 'u;1@broono.app' })
+  const encoder = new TextEncoder()
+  for (const line of ics.split('\r\n')) assert.ok(encoder.encode(line).length <= 75, line)
+  assert.ok(!/\n(?<!\r\n)/.test(ics.replace(/\r\n/g, '')), 'only CRLF line breaks')
+  const unfolded = ics.replace(/\r\n /g, '')
+  assert.match(unfolded, /DESCRIPTION:Remember: .*\\nsecond line\\nthird\r\n/)
+  assert.ok(unfolded.includes('UID:u\\;1@broono.app\r\n'))
+  // 2026-03-28 is a Saturday; the next Sunday is the 29th (clocks change that night in the UK).
+  assert.match(unfolded, /DTSTART:20260329T070500\r\n/)
+  assert.match(unfolded, /RRULE:FREQ=WEEKLY;BYDAY=SU\r\n/)
+  assert.equal(foldLine('short'), 'short')
+  assert.equal(foldLine('a'.repeat(75)), 'a'.repeat(75))
+  assert.equal(foldLine('a'.repeat(76)), `${'a'.repeat(75)}\r\n a`)
+  // Same-day: the event starts today when today is the injection day.
+  assert.match(buildWeeklyReminderIcs({ dayOfWeek: 6, time: 'bogus', title: 't', description: 'd', today: '2026-03-28', uid: 'x' }), /DTSTART:20260328T090000/)
+})
+
+test('csv cells neutralise every formula trigger, including after quoting', async () => {
+  const { csvCell, toCsv } = await import('./csv.ts')
+  for (const lead of ['=', '+', '-', '@', '\t', '\r']) {
+    assert.ok(csvCell(`${lead}cmd|' /C calc'!A0`).replace(/^"/, '').startsWith("'"), lead)
+  }
+  assert.equal(csvCell('-12.5'), '-12.5')
+  assert.equal(csvCell('-1+2'), "'-1+2")
+  assert.equal(csvCell('note\nline2'), '"note\nline2"')
+  assert.equal(csvCell(''), '')
+  assert.equal(toCsv(['h'], [['=1+1'], ['ok, "q"']]), "h\r\n'=1+1\r\n\"ok, \"\"q\"\"\"\r\n")
+})

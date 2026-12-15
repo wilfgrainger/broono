@@ -24,7 +24,7 @@ There is no Broono account, authentication service, application API, remote data
 
 | Area | Technology | Boundary |
 | --- | --- | --- |
-| User interface | React 19, TypeScript, Vite | Runs in the browser or Capacitor WebView |
+| User interface | React 19, TypeScript, Vite, Liquid Glass UI (Tailwind CSS v4) | Runs in the browser or Capacitor WebView |
 | Local state | Zustand persistence | Browser/app local storage only |
 | Web hosting | GitHub Pages | Delivers static application files at `broono.app` |
 | Android wrapper | Capacitor 8 | No internet or billing permission |
@@ -103,3 +103,7 @@ Do not add accounts, remote application storage, telemetry, billing or network A
 ## Licence status
 
 No software licence has been selected yet. Public repository visibility alone does not grant permission to copy, modify or redistribute the code. Selecting an open-source licence remains an owner decision before the project can accurately be described as open source.
+
+## Third-party UI
+
+The glass buttons, cards, navigation capsule and switch come from [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass) by Bilal Abdullah Gürşen, MIT licence. The component files in `src/components/liquid-glass/` are copied from the kit unchanged, with its licence in `src/components/liquid-glass/LICENSE`; Broono customises them only through their props, classes and `--glass-tint`. They draw in WebGL2 from the page itself (no network requests), keep a plain CSS look where WebGL2 is unavailable, and stop moving under reduced motion. Tailwind CSS v4 (theme and utilities, without its preflight reset) supplies their classes.

@@ -124,3 +124,15 @@
     width: min(322px, calc(100vw - 34px));
   }
 }
+
+/* ── Split pages: the space a page holds while its code arrives, and the rare failure ── */
+.page-loading { min-height: 60vh; }
+.page-loading-screen { min-height: 100dvh; background: var(--bg); }
+.page-load-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 24px 4px;
+  color: var(--text-primary);
+}

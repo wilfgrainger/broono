@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { CalendarPlus } from 'lucide-react'
+import { Switch } from '@/components/liquid-glass/controls/Switch'
 import ChoiceGroup from '../components/ChoiceGroup'
 import ConfirmDialog, { type ConfirmDialogHandle } from '../components/ConfirmDialog'
 import DoseInput from '../components/DoseInput'
@@ -8,7 +9,7 @@ import { LIMITS, MEDICATIONS, STORE_VERSION, sanitizePersistedState, useStore, t
 import { buildWeeklyReminderIcs } from '../utils/calendar'
 import { canUseDeviceReminders, requestReminderPermission } from '../utils/deviceReminder'
 import { toCsv } from '../utils/csv'
-import { toLocalISODate } from '../utils/date'
+import { isValidISODate, toLocalISODate } from '../utils/date'
 import { formatDose } from '../utils/medications'
 import { saveFile } from '../utils/saveFile'
 import { getColorScheme, setColorScheme, type ColorScheme } from '../utils/theme'
@@ -75,6 +76,7 @@ export default function ProfilePage() {
   const [dataMessage, setDataMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
   const [scheme, setScheme] = useState<ColorScheme>(getColorScheme)
   const [reminderMessage, setReminderMessage] = useState('')
+  const [reminderAttempt, setReminderAttempt] = useState(0)
 
   const report = (result: Awaited<ReturnType<typeof saveFile>>, what: string) => {
     if (result === 'cancelled') return setDataMessage(null)
@@ -138,6 +140,7 @@ export default function ProfilePage() {
     // Allow choosing the same file again after an error.
     event.target.value = ''
     if (!file) return
+    setDataMessage(null)
 
     try {
       if (file.size > MAX_IMPORT_BYTES) throw new Error('too large')
@@ -203,24 +206,27 @@ export default function ProfilePage() {
         </div>
         {canUseDeviceReminders() ? (
           <div>
-            <label className="toggle-row">
-              <input
-                type="checkbox"
+            <div className="switch-row">
+              <Switch
+                // Remounts when permission is refused, so the switch shows off again.
+                key={reminderAttempt}
+                size="lg"
+                color="#4f46e5"
+                label="Remind me on this phone"
                 checked={profile.deviceReminder}
-                aria-describedby="device-reminder-status"
-                onChange={async (event) => {
-                  if (!event.target.checked) {
+                onChange={async (checked) => {
+                  if (!checked) {
                     updateProfile({ deviceReminder: false })
                     setReminderMessage('')
                     return
                   }
                   const granted = await requestReminderPermission().catch(() => false)
                   updateProfile({ deviceReminder: granted })
+                  if (!granted) setReminderAttempt((attempt) => attempt + 1)
                   setReminderMessage(granted ? '' : 'Notifications are switched off for Broono. Turn them on in Android Settings, then try again.')
                 }}
               />
-              <span>Remind me on this phone</span>
-            </label>
+            </div>
             <p id="device-reminder-status" role="status" className="muted-text" style={{ marginTop: 6 }}>
               {reminderMessage || (profile.deviceReminder ? `A notification every ${DAY_NAMES[profile.injectionDayOfWeek]} at ${profile.reminderTime}.` : '')}
             </p>
@@ -242,7 +248,12 @@ export default function ProfilePage() {
             className="form-input"
             max={toLocalISODate()}
             value={profile.treatmentStartDate}
-            onChange={(event) => updateProfile({ treatmentStartDate: /^\d{4}-\d{2}-\d{2}$/.test(event.target.value) ? event.target.value : '' })}
+            onChange={(event) => {
+              const next = event.target.value
+              // A typed date can bypass `max`, so reject anything after today.
+              if (next === '') return updateProfile({ treatmentStartDate: '' })
+              if (isValidISODate(next) && next <= toLocalISODate()) updateProfile({ treatmentStartDate: next })
+            }}
           />
         </div>
       </div>
@@ -254,7 +265,12 @@ export default function ProfilePage() {
           label="Goal weight (optional)"
           unit={profile.weightUnit}
           value={profile.goalWeight > 0 ? profile.goalWeight : null}
-          onChange={(value) => updateProfile({ goalWeight: value === null ? 0 : validateWeight(value, profile.weightUnit) ?? 0 })}
+          onChange={(value) => {
+            // Only an explicitly empty field clears the goal; half-typed input is ignored.
+            if (value === null) return updateProfile({ goalWeight: 0 })
+            const valid = validateWeight(value, profile.weightUnit)
+            if (valid !== null) updateProfile({ goalWeight: valid })
+          }}
         />
         <NumberSetting
           id="height-cm"
@@ -321,7 +337,7 @@ export default function ProfilePage() {
           <button type="button" id="export-btn" onClick={() => void handleExport()} className="btn-primary">
             Export my local data
           </button>
-          <button type="button" id="import-btn" onClick={() => fileInputRef.current?.click()} className="btn-secondary">
+          <button type="button" id="import-btn" onClick={() => { setDataMessage(null); fileInputRef.current?.click() }} className="btn-secondary">
             Import a backup
           </button>
           <button type="button" id="csv-btn" onClick={() => void handleCsvExport()} className="btn-secondary">
@@ -381,8 +397,8 @@ export default function ProfilePage() {
         Broono local edition — no account, sync or remote backup.
       </p>
       <div style={{ textAlign: 'center', display: 'flex', gap: 16, justifyContent: 'center', paddingBottom: 24 }}>
-        <a href="/privacy" style={{ fontSize: 13, color: 'var(--text-secondary)', textDecoration: 'underline', padding: '12px 4px' }}>Privacy Policy</a>
-        <a href="/terms" style={{ fontSize: 13, color: 'var(--text-secondary)', textDecoration: 'underline', padding: '12px 4px' }}>Terms of Use</a>
+        <a href="/privacy" style={{ fontSize: 13, color: 'var(--text-secondary)', textDecoration: 'underline', display: 'inline-block', padding: '14px 4px' }}>Privacy Policy</a>
+        <a href="/terms" style={{ fontSize: 13, color: 'var(--text-secondary)', textDecoration: 'underline', display: 'inline-block', padding: '14px 4px' }}>Terms of Use</a>
       </div>
     </div>
   )

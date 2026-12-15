@@ -1,17 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Component, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { BookOpen, Compass, Home, Plus, TrendingDown, User } from 'lucide-react'
 import { flushSync } from 'react-dom'
+import { GlassButton, GlassCard } from './components/glass/DeferredGlass'
 import { useStore } from './store'
 import Dashboard from './pages/Dashboard'
-import CheckIn from './pages/CheckIn'
-import Progress from './pages/Progress'
-import GuidePage from './pages/Guide'
-import Journal from './pages/Journal'
-import ProfilePage from './pages/Profile'
-import Onboarding from './pages/Onboarding'
 import Login from './pages/Login'
-import PrivacyPolicy from './pages/PrivacyPolicy'
-import Terms from './pages/Terms'
+import { CheckIn, GuidePage, Journal, Onboarding, PrivacyPolicy, ProfilePage, Progress, TAB_PAGES, Terms } from './pages'
+import { whenIdle } from './lazyPage'
 import { useToday } from './utils/useToday'
 import { useStorageSaveFailed } from './utils/storageHealth'
 import { canUseDeviceReminders, syncDeviceReminder } from './utils/deviceReminder'
@@ -29,14 +24,62 @@ export default function App() {
   // GitHub Pages serves /privacy/index.html as /privacy/, so ignore a trailing slash.
   const pathname = window.location.pathname.replace(/\/+$/, '') || '/'
 
-  if (pathname === '/privacy') return <PrivacyPolicy />
-  if (pathname === '/terms') return <Terms />
+  if (pathname === '/privacy') return <LazyScreen><PrivacyPolicy /></LazyScreen>
+  if (pathname === '/terms') return <LazyScreen><Terms /></LazyScreen>
 
   // Old waitlist links now resolve to the local-first product landing page.
-  if (!hasStarted || pathname === '/waitlist') return <Login />
-  if (!hasCompletedOnboarding) return <Onboarding />
+  if (!hasStarted || pathname === '/waitlist') return <Landing />
+  if (!hasCompletedOnboarding) return <LazyScreen><Onboarding /></LazyScreen>
 
   return <AppShell />
+}
+
+// The landing page fetches the set-up steps while the visitor reads it.
+function Landing() {
+  useEffect(() => whenIdle(() => void Onboarding.preload().catch(() => {})), [])
+  return <Login />
+}
+
+/** Shown while a page's code arrives: holds the page's space and tells assistive tech. */
+function PageLoading({ fullScreen = false }: { fullScreen?: boolean }) {
+  return (
+    <div className={fullScreen ? 'page-loading page-loading-screen' : 'page-loading'} role="status">
+      <span className="sr-only">Loading…</span>
+    </div>
+  )
+}
+
+interface PageErrorBoundaryProps {
+  children: ReactNode
+}
+
+/** A page whose code could not be fetched (offline on its first visit) offers a reload instead of a blank app. */
+class PageErrorBoundary extends Component<PageErrorBoundaryProps, { failed: boolean }> {
+  state = { failed: false }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children
+    return (
+      <div className="page-load-error" role="alert">
+        <p>This page could not be opened. Check your connection, then reload.</p>
+        <button type="button" className="btn-secondary" onClick={() => window.location.reload()}>
+          Reload
+        </button>
+      </div>
+    )
+  }
+}
+
+function LazyScreen({ children }: { children: ReactNode }) {
+  return (
+    <PageErrorBoundary>
+      <Suspense fallback={<PageLoading fullScreen />}>{children}</Suspense>
+    </PageErrorBoundary>
+  )
 }
 
 function AppShell() {
@@ -61,6 +104,12 @@ function AppShell() {
   const mainRef = useRef<HTMLElement>(null)
   const previousTab = useRef<Tab>(activeTab)
   const today = useToday()
+
+  // Fetch the other tabs once Home has painted, so they open at once and still
+  // open if the connection drops while the app is open.
+  useEffect(() => whenIdle(() => {
+    for (const page of TAB_PAGES) void page.preload().catch(() => {})
+  }), [])
 
   useDocumentTitle(TAB_TITLES[activeTab])
 
@@ -164,15 +213,14 @@ function AppShell() {
             broono<span className="logo-dot" aria-hidden="true">.</span>
           </span>
         </div>
-        <button
-          type="button"
-          className="header-profile-btn"
+        <GlassButton
+          size="lg"
+          className="header-profile-glass w-12 !px-0"
           onClick={() => chooseTab('profile')}
           aria-label="Open settings"
           aria-current={activeTab === 'profile' ? 'page' : undefined}
-        >
-          <User size={19} color="currentColor" strokeWidth={1.5} aria-hidden="true" />
-        </button>
+          icon={<User color="currentColor" strokeWidth={1.75} aria-hidden="true" />}
+        />
       </header>
 
       {saveFailed ? (
@@ -182,15 +230,20 @@ function AppShell() {
       ) : null}
 
       <main ref={mainRef} className="app-main hide-scroll">
-        {renderPage()}
+        <PageErrorBoundary key={activeTab}>
+          <Suspense fallback={<PageLoading />}>{renderPage()}</Suspense>
+        </PageErrorBoundary>
       </main>
 
       <nav className="bottom-nav" aria-label="Primary navigation">
-        <NavBtn icon={Home} label="Home" tab="dashboard" active={activeTab} onNav={chooseTab} />
-        <NavBtn icon={Plus} label="Log" tab="checkin" active={activeTab} onNav={chooseTab} />
-        <NavBtn icon={TrendingDown} label="Progress" tab="progress" active={activeTab} onNav={chooseTab} />
-        <NavBtn icon={Compass} label="Guide" tab="guide" active={activeTab} onNav={chooseTab} />
-        <NavBtn icon={BookOpen} label="Journal" tab="journal" active={activeTab} onNav={chooseTab} />
+        {/* A floating capsule of frosted glass over the page as it scrolls by. */}
+        <GlassCard className="nav-glass rounded-full" blur={8} tint={0.9}>
+          <NavBtn icon={Home} label="Home" tab="dashboard" active={activeTab} onNav={chooseTab} />
+          <NavBtn icon={Plus} label="Log" tab="checkin" active={activeTab} onNav={chooseTab} />
+          <NavBtn icon={TrendingDown} label="Progress" tab="progress" active={activeTab} onNav={chooseTab} />
+          <NavBtn icon={Compass} label="Guide" tab="guide" active={activeTab} onNav={chooseTab} />
+          <NavBtn icon={BookOpen} label="Journal" tab="journal" active={activeTab} onNav={chooseTab} />
+        </GlassCard>
       </nav>
     </div>
   )
@@ -218,7 +271,7 @@ function NavBtn({ icon: Icon, label, tab, active, onNav }: NavBtnProps) {
         <Icon
           size={22}
           strokeWidth={isActive ? 2 : 1.5}
-          color={isActive ? 'var(--text-primary)' : 'var(--text-muted)'}
+          color={isActive ? 'var(--brand-text)' : 'var(--text-secondary)'}
           aria-hidden="true"
         />
       </span>

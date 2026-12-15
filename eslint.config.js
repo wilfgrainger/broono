@@ -6,7 +6,8 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist', 'test-results', 'playwright-report']),
+  // The Liquid Glass UI files are vendored verbatim from the kit and never edited here.
+  globalIgnores(['dist', 'test-results', 'playwright-report', 'artifacts', 'src/components/liquid-glass']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

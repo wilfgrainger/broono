@@ -74,7 +74,8 @@ export function estimateLevels(
   const response = unitResponse(ingredient)
   const reference = steadyStatePeak(ingredient, referenceDose)
   const doses = valid.map((injection) => ({ t: daysBetween(injection.date, options.today) + DOSE_HOUR, mg: injection.doseMg }))
-  const step = options.stepDays ?? 0.25
+  const step = options.stepDays !== undefined && options.stepDays > 0 ? options.stepDays : 0.25
+  if (!Number.isFinite(options.fromDay) || !Number.isFinite(options.toDay)) return []
   const points: LevelPoint[] = []
 
   for (let day = options.fromDay; day <= options.toDay + 1e-9; day += step) {

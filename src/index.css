@@ -1,8 +1,14 @@
-*, *::before, *::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-  -webkit-tap-highlight-color: transparent;
+/* In the base layer so Tailwind utilities (used by the Liquid Glass components) can set
+   padding and margin over it; every other rule in this file stays unlayered and wins. */
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Controls use the app font (Tailwind's preflight, which would do this, is not loaded). */
+  button, input, select, textarea { font-family: inherit; }
 }
 
 :root {
@@ -931,21 +937,17 @@ input[type=range]::-moz-range-thumb {
 .confirm-dialog h2 { font-size: 20px; font-weight: 800; margin-bottom: 8px; }
 .confirm-dialog p { font-size: 14px; line-height: 1.6; color: var(--text-secondary); }
 .confirm-dialog form { display: flex; gap: 10px; margin-top: 20px; }
-.confirm-dialog button {
-  flex: 1;
+/* The confirming button is a tinted Liquid Glass button (components/ConfirmDialog.tsx). */
+.confirm-dialog button:not([data-glass-host]) {
+  flex: 1 1 auto;
   min-block-size: 48px;
-  border-radius: 14px;
+  border-radius: 999px;
   border: 1px solid var(--border-strong);
   background: var(--surface);
   color: var(--text-primary);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
-}
-.confirm-dialog button[value='confirm'] {
-  background: var(--danger);
-  border-color: var(--danger);
-  color: var(--inverse-fg);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1195,5 +1197,3 @@ input[type=range]::-moz-range-thumb {
 .settings-card .weight-field-label { font-size: 13px; font-weight: 600; color: var(--text-secondary); margin-bottom: 8px; }
 
 /* ── Toggle row (a native checkbox with its label) ── */
-.toggle-row { display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: 14px; font-weight: 700; cursor: pointer; }
-.toggle-row input { inline-size: 22px; block-size: 22px; margin: 0; flex-shrink: 0; }

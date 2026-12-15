@@ -1,6 +1,7 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Pencil, Printer, Trash2 } from 'lucide-react'
 import { Capacitor } from '@capacitor/core'
+import { GlassCard } from '@/components/liquid-glass/glass-card'
 import ConfirmDialog, { type ConfirmDialogHandle } from '../components/ConfirmDialog'
 import WeightChart from '../components/WeightChart'
 import { useStore, type WeeklyLog } from '../store'
@@ -13,11 +14,12 @@ import { convertWeight, formatWeight } from '../utils/weight'
 const RECENT_LOGS = 8
 
 /** Consecutive injections at the same dose, oldest first: the titration history. */
-function doseSteps(logs: WeeklyLog[], fallbackDose: number) {
+function doseSteps(logs: WeeklyLog[]) {
   const injections = logs.filter((log) => log.site).slice().reverse()
   const steps: { doseMg: number; from: string; to: string; count: number }[] = []
   for (const log of injections) {
-    const dose = log.doseMg || fallbackDose
+    // Older logs may have no recorded dose; they stay 'not recorded' rather than inheriting today's.
+    const dose = log.doseMg || 0
     const last = steps.at(-1)
     if (last && last.doseMg === dose) {
       last.to = log.date
@@ -39,6 +41,8 @@ export default function Progress({ onEdit }: ProgressProps) {
   const removeLog = useStore((s) => s.removeLog)
   const deleteDialogRef = useRef<ConfirmDialogHandle>(null)
   const [pendingDelete, setPendingDelete] = useState<{ id: string; label: string } | null>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const focusHeadingAfterDelete = useRef(false)
   const unit = profile.weightUnit
   const canPrint = !Capacitor.isNativePlatform()
 
@@ -51,7 +55,7 @@ export default function Progress({ onEdit }: ProgressProps) {
     const rate = weeklyRate(weighIns)
     const currentKg = unit === 'kg' ? current : convertWeight(current, unit, 'kg')
     const firstDate = profile.treatmentStartDate || logs.at(-1)?.date || ''
-    const weeks = firstDate ? Math.floor(daysBetween(toLocalISODate(), firstDate) / 7) : null
+    const weeks = firstDate ? Math.max(0, Math.floor(daysBetween(toLocalISODate(), firstDate) / 7)) : null
     return {
       weighIns,
       start,
@@ -61,17 +65,24 @@ export default function Progress({ onEdit }: ProgressProps) {
       rate,
       bmi: bmi(currentKg, profile.heightCm),
       weeks,
-      steps: doseSteps(logs, profile.doseMg),
+      steps: doseSteps(logs),
       symptoms: symptomCounts(logs.slice(0, RECENT_LOGS)),
       recentCount: Math.min(logs.length, RECENT_LOGS),
     }
   }, [logs, profile, unit])
 
+  // The delete button is gone once its log is removed, so move focus to the page heading.
+  useEffect(() => {
+    if (!focusHeadingAfterDelete.current) return
+    focusHeadingAfterDelete.current = false
+    headingRef.current?.focus()
+  }, [logs.length])
+
   if (logs.length === 0) {
     return (
       <div className="page-enter space-y-6" style={{ paddingTop: 8 }}>
         <div>
-          <h1 className="page-title">Progress</h1>
+          <h1 ref={headingRef} tabIndex={-1} className="page-title">Progress</h1>
           <p className="page-subtitle">Tracking your journey.</p>
         </div>
         <div className="card" style={{ textAlign: 'center', padding: '48px 24px' }}>
@@ -98,7 +109,7 @@ export default function Progress({ onEdit }: ProgressProps) {
         <p style={{ fontSize: 12 }}>Broono summary · {profile.medicationName}{profile.doseMg ? `, ${formatDose(profile.doseMg)}` : ''} · printed {formatShortDate(toLocalISODate())}</p>
       </div>
       <div>
-        <h1 className="page-title">Progress</h1>
+        <h1 ref={headingRef} tabIndex={-1} className="page-title">Progress</h1>
         <p className="page-subtitle">
           {weighIns.length === 0
             ? 'Add a weigh-in to see your weight trend.'
@@ -112,11 +123,11 @@ export default function Progress({ onEdit }: ProgressProps) {
 
       <div className="stat-grid">
         {tiles.map((tile) => (
-          <div key={tile.label} className="card stat-tile">
+          <GlassCard key={tile.label} className="glass-tile rounded-[24px]">
             <p className="stat-tile-label">{tile.label}</p>
             <p className="stat-tile-value">{tile.value}</p>
             {tile.note ? <p className="stat-tile-note">{tile.note}</p> : null}
-          </div>
+          </GlassCard>
         ))}
       </div>
 
@@ -198,7 +209,7 @@ export default function Progress({ onEdit }: ProgressProps) {
           {logs.map((log, index) => {
             const previous = logs.slice(index + 1).find((entry) => entry.weight > 0)
             const delta = log.weight > 0 && previous ? log.weight - previous.weight : 0
-            const label = `${formatShortDate(log.date)}${log.weight > 0 ? `, ${formatWeight(log.weight, unit)}` : ''}`
+            const label = [formatShortDate(log.date), log.weight > 0 ? formatWeight(log.weight, unit) : '', log.site, log.doseMg ? formatDose(log.doseMg) : ''].filter(Boolean).join(', ')
             return (
               <li key={log.id} className="card history-item" style={{ padding: '20px 22px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 12 }}>
@@ -219,7 +230,7 @@ export default function Progress({ onEdit }: ProgressProps) {
                     <button
                       type="button"
                       className="icon-btn"
-                      aria-label={`Edit log from ${formatShortDate(log.date)}`}
+                      aria-label={`Edit log from ${label}`}
                       onClick={() => onEdit(log.id)}
                     >
                       <Pencil size={16} strokeWidth={2} aria-hidden="true" />
@@ -227,7 +238,7 @@ export default function Progress({ onEdit }: ProgressProps) {
                     <button
                       type="button"
                       className="icon-btn"
-                      aria-label={`Delete log from ${formatShortDate(log.date)}`}
+                      aria-label={`Delete log from ${label}`}
                       onClick={() => {
                         setPendingDelete({ id: log.id, label })
                         deleteDialogRef.current?.open()
@@ -262,7 +273,11 @@ export default function Progress({ onEdit }: ProgressProps) {
         description={pendingDelete ? `${pendingDelete.label}. This cannot be undone.` : ''}
         confirmLabel="Delete log"
         cancelLabel="Keep it"
-        onConfirm={() => { if (pendingDelete) removeLog(pendingDelete.id) }}
+        onConfirm={() => {
+          if (!pendingDelete) return
+          focusHeadingAfterDelete.current = true
+          removeLog(pendingDelete.id)
+        }}
       />
     </div>
   )

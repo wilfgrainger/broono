@@ -8,7 +8,9 @@ import type { WeightUnit, UserProfile } from '../store'
 import { ArrowRight, ArrowLeft, Check, Syringe, Target, CalendarDays, Activity, Lock } from 'lucide-react'
 import ReviewRow from '../components/ReviewRow'
 import WeightField from '../components/WeightField'
-import { WEIGHT_UNIT_OPTIONS, convertWeight, formatWeight, getWeightUnitName, validateWeight } from '../utils/weight'
+import { GlassButton } from '@/components/liquid-glass/glass-button'
+import { toLocalISODate } from '../utils/date'
+import { WEIGHT_UNIT_OPTIONS, formatWeight, getWeightUnitName, reconcileWeightKg, validateWeight, weightFromKg } from '../utils/weight'
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const LAST_STEP = 5
@@ -67,7 +69,7 @@ export default function Onboarding() {
             ...rest,
             startWeight: validWeight ?? 0,
             goalWeight: validateWeight(rest.goalWeight, weightUnit) ?? 0,
-            treatmentStartDate: rest.treatmentStartDate || new Date().toLocaleDateString('en-CA'),
+            treatmentStartDate: rest.treatmentStartDate || toLocalISODate(),
         })
         completeOnboarding()
     }
@@ -76,14 +78,21 @@ export default function Onboarding() {
         setLocalProfile((prev) => ({ ...prev, ...updates }))
     }
 
-    // Keep an already-entered weight meaningful when the unit changes.
+    // Keep an already-entered weight meaningful when the unit changes. The
+    // unrounded kilograms are kept so switching back returns the number entered.
     const changeUnit = (unit: WeightUnit) => {
-        setLocalProfile((prev) => ({
-            ...prev,
-            weightUnit: unit,
-            startWeight: convertWeight(prev.startWeight, prev.weightUnit, unit),
-            goalWeight: convertWeight(prev.goalWeight, prev.weightUnit, unit),
-        }))
+        setLocalProfile((prev) => {
+            const startWeightKg = reconcileWeightKg(prev.startWeight, prev.startWeightKg, prev.weightUnit)
+            const goalWeightKg = reconcileWeightKg(prev.goalWeight, prev.goalWeightKg, prev.weightUnit)
+            return {
+                ...prev,
+                weightUnit: unit,
+                startWeight: weightFromKg(startWeightKg, unit),
+                startWeightKg,
+                goalWeight: weightFromKg(goalWeightKg, unit),
+                goalWeightKg,
+            }
+        })
         setWeightError('')
     }
 
@@ -274,7 +283,7 @@ export default function Onboarding() {
                         }}>
                             <p style={{ margin: '0 0 12px 0', fontSize: '1rem', fontWeight: 700, display: 'flex', justifyContent: 'space-between' }}>
                                 <label htmlFor="water-goal-input">Hydration Goal</label>
-                                <span style={{ color: 'var(--brand-mid)' }}>{localProfile.waterGoalGlasses} glasses</span>
+                                <span style={{ color: 'var(--brand-text)' }}>{localProfile.waterGoalGlasses} glasses</span>
                             </p>
                             <input
                                 id="water-goal-input"
@@ -298,7 +307,7 @@ export default function Onboarding() {
                         }}>
                             <p style={{ margin: '0 0 12px 0', fontSize: '1rem', fontWeight: 700, display: 'flex', justifyContent: 'space-between' }}>
                                 <label htmlFor="protein-goal-input">Protein Goal</label>
-                                <span style={{ color: 'var(--brand-mid)' }}>{localProfile.proteinGoalG}g</span>
+                                <span style={{ color: 'var(--brand-text)' }}>{localProfile.proteinGoalG}g</span>
                             </p>
                             <input
                                 id="protein-goal-input"
@@ -380,15 +389,15 @@ export default function Onboarding() {
                 display: 'flex',
                 justifyContent: 'center'
             }}>
-                <button
+                <GlassButton
                     type="submit"
-                    className="btn-primary"
-                    style={{ width: '100%', maxWidth: '400px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+                    size="lg"
+                    material="tinted"
+                    className="glass-cta onboarding-cta bg-[#4f46e5] text-white"
+                    icon={step < LAST_STEP ? <ArrowRight aria-hidden="true" /> : <Check aria-hidden="true" />}
                 >
-                    {step < LAST_STEP
-                        ? <>Continue <ArrowRight size={18} aria-hidden="true" /></>
-                        : <>Get Started <Check size={18} aria-hidden="true" /></>}
-                </button>
+                    {step < LAST_STEP ? 'Continue' : 'Get Started'}
+                </GlassButton>
             </div>
         </form>
     )

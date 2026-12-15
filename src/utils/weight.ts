@@ -1,6 +1,8 @@
-// Weights are stored as one number per entry: kilograms when the unit is `kg`,
-// total pounds when it is `lbs` or `st`. `st` only changes how pounds are
-// entered and displayed (stones and pounds).
+// Each weight is stored twice: as the number shown in the user's unit (one
+// decimal; kilograms when the unit is `kg`, total pounds when it is `lbs` or
+// `st`) and as unrounded kilograms. The kilograms are the source of truth when
+// the unit changes, so switching back and forth never drifts. `st` only changes
+// how pounds are entered and displayed (stones and pounds).
 export type WeightUnit = 'kg' | 'lbs' | 'st'
 
 export const POUNDS_PER_STONE = 14
@@ -48,6 +50,29 @@ export function convertWeight(value: number, from: WeightUnit, to: WeightUnit): 
   return roundToTenth(converted)
 }
 
+/** Unrounded kilograms for a weight shown in `unit`. */
+export function weightToKg(value: number, unit: WeightUnit): number {
+  return usesPounds(unit) ? value / POUNDS_PER_KG : value
+}
+
+/** The weight shown in `unit` (one decimal) for unrounded kilograms. */
+export function weightFromKg(kg: number, unit: WeightUnit): number {
+  return roundToTenth(usesPounds(unit) ? kg * POUNDS_PER_KG : kg)
+}
+
+/**
+ * Kilograms that belong to a shown weight: `kg` when it still matches `value`
+ * (to one decimal)
+ * in `unit`, otherwise kilograms derived from `value` (a new entry, an edit, or
+ * data saved before kilograms were kept). Returns 0 for an empty weight.
+ */
+export function reconcileWeightKg(value: number, kg: unknown, unit: WeightUnit): number {
+  if (!(value > 0) || !Number.isFinite(value)) return 0
+  const shown = roundToTenth(value)
+  if (typeof kg === 'number' && Number.isFinite(kg) && kg > 0 && weightFromKg(kg, unit) === shown) return kg
+  return weightToKg(shown, unit)
+}
+
 /** Returns a valid stored weight, or null when the value is missing or implausible. */
 export function validateWeight(value: number, unit: WeightUnit): number | null {
   if (!Number.isFinite(value) || value <= 0 || value > MAX_WEIGHT[unit]) return null
@@ -69,8 +94,9 @@ export function splitStones(totalPounds: number): { stones: number; pounds: numb
 
 /** Formats a weight or a weight difference with its unit, e.g. `82.3 kg`, `195 lbs`, `13 st 13 lbs`. */
 export function formatWeight(value: number, unit: WeightUnit): string {
-  const sign = value < 0 ? '-' : ''
   const absoluteValue = roundToTenth(Math.abs(value))
+  // A difference that rounds to zero is "0", not "-0".
+  const sign = value < 0 && absoluteValue > 0 ? '-' : ''
 
   if (unit !== 'st') {
     return `${sign}${formatDecimal(absoluteValue)} ${getWeightInputUnitLabel(unit)}`
