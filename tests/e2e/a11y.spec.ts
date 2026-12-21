@@ -5,8 +5,14 @@ import { expect, test, type Page } from '@playwright/test'
 // The suite runs with an en-GB locale, so new profiles default to stones and pounds.
 
 async function audit(page: Page, label: string) {
-  // Let page-enter animations finish so contrast is measured on settled colours.
-  await page.waitForTimeout(600)
+  // Measure contrast on settled colours: wait until every finite animation (page fade-ins,
+  // view transitions) has finished. A fixed delay was too short on slow CI runners.
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => {
+      const iterations = a.effect?.getComputedTiming().iterations
+      return iterations === Infinity || a.playState === 'finished' || a.playState === 'idle'
+    }),
+  )
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze()
