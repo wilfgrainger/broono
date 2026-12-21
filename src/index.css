@@ -9,6 +9,9 @@
   }
   /* Controls use the app font (Tailwind's preflight, which would do this, is not loaded). */
   button, input, select, textarea { font-family: inherit; }
+  /* Preflight's border reset, for glass hosts only: the kit draws over a solid border or none,
+     and a button's default outset border made every tinted glass button keep its CSS look. */
+  [data-glass-host] { border: 0 solid; }
 }
 
 :root {
