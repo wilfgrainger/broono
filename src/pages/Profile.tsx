@@ -152,7 +152,7 @@ export default function ProfilePage() {
       if (!data) throw new Error('not a backup')
 
       setPendingImport(data)
-      importDialogRef.current?.open()
+      importDialogRef.current?.open(document.getElementById('import-btn'))
     } catch {
       setDataMessage({ tone: 'error', text: 'That file is not a Broono backup. Choose a file exported from Broono.' })
     }
@@ -361,7 +361,7 @@ export default function ProfilePage() {
         </p>
       </div>
 
-      <button type="button" id="delete-account-btn" onClick={() => eraseDialogRef.current?.open()} className="btn-danger">
+      <button type="button" id="delete-account-btn" onClick={(event) => eraseDialogRef.current?.open(event.currentTarget)} className="btn-danger">
         Erase data from this device
       </button>
 
@@ -371,6 +371,7 @@ export default function ProfilePage() {
         description="This removes your profile, logs and journal entries from this device. It cannot be undone unless you exported a backup."
         confirmLabel="Erase everything"
         cancelLabel="Keep my data"
+        holdToConfirm="Hold to erase"
         onConfirm={() => {
           resetApp()
           window.location.assign('/')
@@ -388,7 +389,6 @@ export default function ProfilePage() {
         onConfirm={() => {
           if (!pendingImport) return
           importData(pendingImport)
-          setPendingImport(null)
           setDataMessage({ tone: 'ok', text: 'Backup imported.' })
         }}
       />

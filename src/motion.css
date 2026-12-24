@@ -1,0 +1,192 @@
+/* Micro-interactions: the tab pill, hold to confirm, the Save button, dialogs
+   that grow from their trigger, and press squash. Only transform, opacity and
+   clip-path move (plus the check mark's stroke). Under reduced motion nothing
+   travels or scales; the hold progress and the dialog fade instead. */
+
+/* ── Tab bar pill ── */
+.nav-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  opacity: 0;
+  /* A spring that overshoots by under 2%; the first line is for browsers without linear(). */
+  transition: transform .35s cubic-bezier(.34, 1.3, .64, 1), opacity .2s ease;
+  transition: transform .35s linear(0, .1 6%, .54 19%, .85 31.5%, .968 42%, 1.006 50%, 1.017 64%, 1), opacity .2s ease;
+}
+.nav-pill[data-visible] { opacity: 1; }
+.nav-pill[data-instant] { transition: none; }
+.nav-pill-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--nav-active);
+}
+@media (forced-colors: active) {
+  .nav-pill-fill { border: 2px solid CanvasText; }
+}
+/* The bar stays live during the tab cross-fade, so the pill is seen to glide
+   rather than fading between two pictures of the bar. */
+::view-transition-old(bottom-nav) { display: none; }
+::view-transition-new(bottom-nav) { animation: none; }
+
+/* ── Hold to confirm ── */
+.hold-button {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+/* Above the button's own colour (and its glass), below its label. While held it covers
+   the glass in the button's colour, because the kit lights any glass under a press and
+   that light would leave the white label under 4.5:1. ::before is the progress sweep. */
+.hold-fill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  transition: background-color .25s ease-out .25s;
+}
+.hold-fill::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #6b0a24;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path .25s ease-out;
+}
+.hold-button[data-holding] .hold-fill {
+  background-color: #be123c;
+  transition: none;
+}
+.hold-button[data-holding] .hold-fill::before {
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 1.2s linear;
+}
+/* In the dialog's button row the hint takes its own line, between the two buttons.
+   The row wraps in reverse, so the lower `order` sits lower on screen. */
+.confirm-dialog form:has(.hold-hint) > button[value='cancel'] { order: -2; }
+.confirm-dialog .hold-hint {
+  order: -1;
+  flex-basis: 100%;
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ── Save button: shrinks to a circle, spins, then draws a check ── */
+.save-progress {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0;
+}
+.save-progress > * { grid-area: 1 / 1; }
+.save-spinner {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 255, 255, .35);
+  border-top-color: #ffffff;
+}
+.save-button .save-check {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.save-button .save-label,
+.save-button > svg { transition: opacity .12s ease; }
+.save-button[data-phase] {
+  pointer-events: none;
+  animation: save-morph .22s cubic-bezier(.4, 0, .2, 1) both;
+}
+.save-button[data-phase] .save-label,
+.save-button[data-phase] > svg { opacity: 0; }
+.save-button[data-phase] .save-progress { opacity: 1; }
+.save-button[data-phase='saving'] .save-spinner { animation: save-spin .6s linear infinite; }
+.save-button[data-phase='done'] .save-spinner { opacity: 0; }
+.save-button[data-phase='done'] .save-check { animation: save-draw .2s ease-out forwards; }
+@keyframes save-morph {
+  from { clip-path: inset(0 0 round 24px); }
+  to { clip-path: inset(0 calc(50% - 24px) round 24px); }
+}
+@keyframes save-spin { to { transform: rotate(1turn); } }
+@keyframes save-draw { to { stroke-dashoffset: 0; } }
+
+/* ── Dialogs grow from their trigger (ConfirmDialog sets the transform origin) ── */
+.confirm-dialog {
+  opacity: 0;
+  transition: opacity .22s ease, transform .22s cubic-bezier(.2, .8, .2, 1);
+}
+.confirm-dialog:not([open]) { pointer-events: none; }
+.confirm-dialog[open] { opacity: 1; transform: none; }
+.confirm-dialog::backdrop {
+  opacity: 0;
+  transition: opacity .22s ease;
+}
+.confirm-dialog[open]::backdrop { opacity: 1; }
+@starting-style {
+  .confirm-dialog[open],
+  .confirm-dialog[open]::backdrop { opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .confirm-dialog:not([open]) { transform: scale(.6); }
+  @starting-style {
+    .confirm-dialog[open] { transform: scale(.6); }
+  }
+}
+/* Closing animates only where a closed dialog can stay in the top layer meanwhile;
+   elsewhere it just disappears. */
+@supports (overlay: auto) {
+  .confirm-dialog {
+    transition: opacity .22s ease, transform .22s cubic-bezier(.2, .8, .2, 1), display .22s, overlay .22s;
+    transition-behavior: allow-discrete;
+  }
+  .confirm-dialog::backdrop {
+    transition: opacity .22s ease, display .22s, overlay .22s;
+    transition-behavior: allow-discrete;
+  }
+}
+
+/* ── Press squash and springy release ── */
+@media (prefers-reduced-motion: no-preference) {
+  .choice,
+  .dose-pick,
+  .water-add-btn {
+    transition:
+      background .15s, border-color .15s, color .15s,
+      transform .35s linear(0, .5 12%, 1.18 30%, .92 48%, 1.04 66%, .99 82%, 1);
+  }
+  .choice:active,
+  .dose-pick:active,
+  .water-add-btn:active:not(:disabled) {
+    transform: scale(1.04, .94);
+    transition-duration: .06s;
+    transition-timing-function: ease-out;
+  }
+  .choice[data-pop]:has(:checked) { animation: choice-pop .3s ease-out; }
+}
+/* `scale`, so the pop and the press (`transform`) do not overwrite each other. */
+@keyframes choice-pop { 45% { scale: 1.05; } }
+
+/* The app-wide reduced-motion rule cuts every duration to nothing; keep these fades. */
+@media (prefers-reduced-motion: reduce) {
+  .hold-fill::before,
+  .hold-button[data-holding] .hold-fill::before { clip-path: none; }
+  .hold-fill::before { opacity: 0; transition: opacity .25s ease-out; transition-duration: .25s !important; }
+  .hold-button[data-holding] .hold-fill::before { opacity: 1; transition: opacity 1.2s linear; transition-duration: 1.2s !important; }
+  .confirm-dialog,
+  .confirm-dialog::backdrop { transition-duration: .12s !important; }
+}

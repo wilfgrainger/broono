@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 
 export interface Choice<T extends string> {
   value: T
@@ -42,6 +42,8 @@ export default function ChoiceGroup<T extends string>(props: RadioProps<T> | Che
   const name = props.name ?? autoName
   const descriptionId = `${name}-description`
   const layout = props.layout ?? 'grid'
+  // The choice just made pops; ones already chosen when the group appears do not.
+  const [popped, setPopped] = useState<T>()
 
   return (
     <fieldset className={`choice-group ${props.className ?? ''}`} aria-describedby={props.description ? descriptionId : undefined}>
@@ -51,7 +53,7 @@ export default function ChoiceGroup<T extends string>(props: RadioProps<T> | Che
         {props.options.map((option) => {
           const checked = props.multiple ? props.value.includes(option.value) : props.value === option.value
           return (
-            <label key={option.value} className="choice">
+            <label key={option.value} className="choice" data-pop={popped === option.value ? '' : undefined}>
               <input
                 type={props.multiple ? 'checkbox' : 'radio'}
                 name={name}
@@ -59,6 +61,7 @@ export default function ChoiceGroup<T extends string>(props: RadioProps<T> | Che
                 checked={checked}
                 aria-label={option.ariaLabel}
                 onChange={(event) => {
+                  setPopped(event.target.checked ? option.value : undefined)
                   if (props.multiple) {
                     props.onChange(event.target.checked
                       ? [...props.value, option.value]

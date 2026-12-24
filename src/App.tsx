@@ -5,6 +5,7 @@ import { GlassButton, GlassCard } from './components/glass/DeferredGlass'
 import { useStore } from './store'
 import Dashboard from './pages/Dashboard'
 import Login from './pages/Login'
+import NavPill from './components/NavPill'
 import { CheckIn, GuidePage, Journal, Onboarding, PrivacyPolicy, ProfilePage, Progress, TAB_PAGES, Terms } from './pages'
 import { whenIdle } from './lazyPage'
 import { useToday } from './utils/useToday'
@@ -238,6 +239,7 @@ function AppShell() {
       <nav className="bottom-nav" aria-label="Primary navigation">
         {/* A floating capsule of frosted glass over the page as it scrolls by. */}
         <GlassCard className="nav-glass rounded-full" blur={8} tint={0.9}>
+          <NavPill active={activeTab} />
           <NavBtn icon={Home} label="Home" tab="dashboard" active={activeTab} onNav={chooseTab} />
           <NavBtn icon={Plus} label="Log" tab="checkin" active={activeTab} onNav={chooseTab} />
           <NavBtn icon={TrendingDown} label="Progress" tab="progress" active={activeTab} onNav={chooseTab} />

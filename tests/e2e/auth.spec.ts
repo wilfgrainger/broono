@@ -142,8 +142,11 @@ test('settings export, import and erase only local data', async ({ page }) => {
   // Erasing reloads the app, so wait for that navigation before reading storage.
   await page.getByRole('button', { name: 'Erase data from this device' }).click()
   const reloaded = page.waitForEvent('load')
-  await eraseDialog.getByRole('button', { name: 'Erase everything' }).click()
+  // Erasing needs the button held until it fills.
+  await eraseDialog.getByRole('button', { name: 'Erase everything' }).hover()
+  await page.mouse.down()
   await reloaded
+  await page.mouse.up()
   await expect(page.getByText('Local-only on your phone')).toBeVisible()
 
   const erased = await readStore(page)

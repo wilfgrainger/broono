@@ -110,9 +110,9 @@ export default function Journal() {
               <button
                 type="button"
                 className="icon-btn"
-                onClick={() => {
+                onClick={(event) => {
                   setPendingDeleteId(entry.id)
-                  deleteDialogRef.current?.open()
+                  deleteDialogRef.current?.open(event.currentTarget)
                 }}
                 aria-label={`Delete entry from ${formatShortDate(entry.date)}: ${entrySnippet(entry.text)}`}
                 style={{ position: 'absolute', top: 4, right: 4 }}

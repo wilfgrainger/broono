@@ -12,6 +12,9 @@ function setSaveFailed(next: boolean) {
   listeners.forEach((listener) => listener())
 }
 
+/** Read straight after a save, to know whether it reached the device. */
+export const hasStorageSaveFailed = () => saveFailed
+
 export function useStorageSaveFailed(): boolean {
   return useSyncExternalStore(
     (listener) => {
