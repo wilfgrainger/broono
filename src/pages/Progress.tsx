@@ -239,9 +239,9 @@ export default function Progress({ onEdit }: ProgressProps) {
                       type="button"
                       className="icon-btn"
                       aria-label={`Delete log from ${label}`}
-                      onClick={() => {
+                      onClick={(event) => {
                         setPendingDelete({ id: log.id, label })
-                        deleteDialogRef.current?.open()
+                        deleteDialogRef.current?.open(event.currentTarget)
                       }}
                     >
                       <Trash2 size={16} color="var(--danger)" strokeWidth={2} aria-hidden="true" />

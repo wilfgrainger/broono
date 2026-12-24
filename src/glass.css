@@ -80,7 +80,8 @@
   color: var(--text-secondary);
 }
 .nav-btn:hover { background: var(--nav-hover); }
-.nav-btn.active { background: var(--nav-active); }
+/* The highlight is one shared pill (motion.css), not the button's own background. */
+.nav-btn.active { background: transparent; }
 .nav-label { color: var(--text-secondary); }
 .nav-btn.active .nav-label { color: var(--brand-text); }
 

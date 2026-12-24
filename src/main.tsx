@@ -10,6 +10,7 @@ import '@fontsource/dm-serif-display/400-italic.css'
 import './index.css'
 import './polish.css'
 import './glass.css'
+import './motion.css'
 
 const RESTORE_SESSION_KEY = 'broono:local-runtime-reset:v1'
 

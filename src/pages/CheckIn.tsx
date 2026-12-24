@@ -5,6 +5,8 @@ import DoseInput from '../components/DoseInput'
 import WeightField from '../components/WeightField'
 import { INJECTION_SITES, LIMITS, SYMPTOMS, useStore, type InjectionSite, type Symptom, type WeeklyLog } from '../store'
 import { confirmWithHaptics } from '../utils/deviceReminder'
+import { prefersReducedMotion } from '../utils/motion'
+import { hasStorageSaveFailed } from '../utils/storageHealth'
 import { formatShortDate, isValidISODate } from '../utils/date'
 import { useToday } from '../utils/useToday'
 import { getDoseStatus } from '../utils/medication'
@@ -20,8 +22,15 @@ interface CheckInProps {
 
 type SiteChoice = InjectionSite | 'none'
 
+/** The Save button's acknowledgement; together under 600ms. */
+const SAVING_MS = 320
+const DONE_MS = 260
+
 export default function CheckIn({ onDone, editLog }: CheckInProps) {
-    const logs = useStore((s) => s.logs)
+    const liveLogs = useStore((s) => s.logs)
+    // Held from the moment of saving, so the form does not change under the animation.
+    const [logsAtSave, setLogsAtSave] = useState<WeeklyLog[] | null>(null)
+    const logs = logsAtSave ?? liveLogs
     const profile = useStore((s) => s.profile)
     const addLog = useStore((s) => s.addLog)
     const updateLog = useStore((s) => s.updateLog)
@@ -41,10 +50,22 @@ export default function CheckIn({ onDone, editLog }: CheckInProps) {
     const [symptoms, setSymptoms] = useState<Symptom[]>(editLog?.symptoms ?? ['None'])
     const [notes, setNotes] = useState(editLog?.notes ?? '')
     const [saved, setSaved] = useState(false)
+    const [phase, setPhase] = useState<'saving' | 'done'>()
+    // Set as the save happens, so a second submit is refused before React re-renders.
+    const submitted = useRef(false)
     const [error, setError] = useState<{ field: 'weight' | 'entry'; message: string } | null>(null)
     const weightInputRef = useRef<HTMLInputElement>(null)
     const savedHeadingRef = useRef<HTMLHeadingElement>(null)
     const injected = site !== '' && site !== 'none'
+
+    useEffect(() => {
+        if (!phase || saved) return
+        const timer = window.setTimeout(
+            () => (phase === 'saving' ? setPhase('done') : setSaved(true)),
+            phase === 'saving' ? SAVING_MS : DONE_MS,
+        )
+        return () => window.clearTimeout(timer)
+    }, [phase, saved])
 
     // Return to the dashboard after the confirmation, unless the user has
     // already navigated elsewhere (the timer is cleared on unmount).
@@ -66,6 +87,7 @@ export default function CheckIn({ onDone, editLog }: CheckInProps) {
 
     const handleSave = (event: React.FormEvent) => {
         event.preventDefault()
+        if (submitted.current) return
         const validWeight = weight === null ? null : validateWeight(weight, weightUnit)
         if (weight !== null && validWeight === null) {
             setError({ field: 'weight', message: 'That weight does not look right. Check the number and the unit in Settings.' })
@@ -89,13 +111,18 @@ export default function CheckIn({ onDone, editLog }: CheckInProps) {
             symptoms,
             notes: notes.trim(),
         }
+        submitted.current = true
+        setLogsAtSave(liveLogs)
         if (editLog) updateLog(editLog.id, entry)
         else addLog(entry)
         void confirmWithHaptics()
         // A new dose on the most recent injection is a dose change (titration).
         const isLatestInjection = !injectionLogs.some((log) => log.date > logDate)
         if (dose > 0 && isLatestInjection && dose !== profile.doseMg) updateProfile({ doseMg: dose })
-        setSaved(true)
+        // The data is saved; what follows only acknowledges it. A failed save gets
+        // no check mark: the app's storage warning is already showing.
+        if (prefersReducedMotion() || hasStorageSaveFailed()) setSaved(true)
+        else setPhase('saving')
     }
 
     if (saved) {
@@ -212,10 +239,17 @@ export default function CheckIn({ onDone, editLog }: CheckInProps) {
                 id="save-log-btn"
                 size="lg"
                 material="tinted"
-                className="glass-cta bg-[#4f46e5] text-white"
+                className="glass-cta save-button bg-[#4f46e5] text-white"
+                data-phase={phase}
                 icon={<ArrowRight strokeWidth={2.5} aria-hidden="true" />}
             >
-                {editLog ? 'Save changes' : 'Save Log'}
+                <span className="save-label">{editLog ? 'Save changes' : 'Save Log'}</span>
+                <span className="save-progress" aria-hidden="true">
+                    <span className="save-spinner" />
+                    <svg className="save-check" viewBox="0 0 24 24">
+                        <path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1" />
+                    </svg>
+                </span>
             </GlassButton>
         </form>
     )
